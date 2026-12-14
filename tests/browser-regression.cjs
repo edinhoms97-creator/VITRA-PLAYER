@@ -37,7 +37,7 @@ let browser;
   assert.equal(await page.locator('#hero .poster-main, #hero .poster-blur').count(),0);
   const artwork=await page.locator('#hero .hero-wallpaper .landscape-img').evaluate(el=>({fit:getComputedStyle(el).objectFit, filter:getComputedStyle(el).filter}));
   assert.equal(artwork.fit, 'cover'); assert.equal(artwork.filter, 'none');
-  assert.equal(await page.evaluate(()=>heroMovies().length),2,'filmes sem wallpaper validado não devem entrar no Hero');
+  assert.equal(await page.evaluate(()=>heroMovies().length),4,'demonstração deve ter quatro wallpapers locais');
   const firstHero=await page.locator('#hero h2').textContent();
   await page.waitForFunction(first=>document.querySelector('#hero h2')?.textContent!==first, firstHero,{timeout:6500});
   assert.notEqual(await page.locator('#hero h2').textContent(),firstHero,'Hero deve avançar em cinco segundos');
