@@ -23,7 +23,10 @@ async function inspect(expr){
   assert(data.buttonColor==='rgb(17, 17, 17)',JSON.stringify(data));
   execFileSync('adb',['exec-out','screencap','-p'],{stdio:['ignore',fs.openSync(`artifacts/android-tv/${w}-login.png`,'w'),'inherit']});
   adb('shell','input','keyevent','DPAD_UP');await wait(500);let focus=await inspect(`document.activeElement.id`);assert.equal(focus,'password',`DPAD_UP: ${focus}`);
-  adb('shell','input','keyevent','DPAD_DOWN');await wait(500);focus=await inspect(`document.activeElement.dataset.a`);assert.equal(focus,'connect',`DPAD_DOWN: ${focus}`);
+  execFileSync('adb',['exec-out','screencap','-p'],{stdio:['ignore',fs.openSync(`artifacts/android-tv/${w}-senha-foco.png`,'w'),'inherit']});
+  adb('shell','input','keyevent','DPAD_DOWN');await wait(500);let info=await inspect(`({tag:document.activeElement.tagName,id:document.activeElement.id,action:document.activeElement.dataset.a})`);
+  execFileSync('adb',['exec-out','screencap','-p'],{stdio:['ignore',fs.openSync(`artifacts/android-tv/${w}-depois-baixo.png`,'w'),'inherit']});
+  assert.equal(info.action,'connect',`DPAD_DOWN: ${JSON.stringify(info)}`);
   console.log('Android TV',w,h,JSON.stringify(data));
  }
  adb('shell','wm','size','reset');adb('shell','wm','density','reset');adb('shell','settings','delete','system','font_scale');

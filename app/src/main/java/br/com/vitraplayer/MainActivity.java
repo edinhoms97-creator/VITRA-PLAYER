@@ -246,6 +246,10 @@ public final class MainActivity extends Activity {
         webView.setBackgroundColor(Color.BLACK);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
+        // Navigating onto a field with the remote must not summon the IME.
+        // Enter explicitly requests it via PlayerBridge.openKeyboard().
+        if (tvLayout) webView.setShowSoftInputOnFocus(false);
+        if (Build.VERSION.SDK_INT >= 26) webView.setDefaultFocusHighlightEnabled(false);
         // A TV WebView may inherit text magnification or a legacy viewport configuration.
         // The HTML scales its own 16:9 stage, so browser zoom/overview must not scale it again.
         WebSettings settings = webView.getSettings();
