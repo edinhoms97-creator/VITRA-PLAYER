@@ -32,12 +32,26 @@ let browser;
   await page.keyboard.press('Escape'); assert.equal(await page.locator('#host').inputValue(), 'http://example.test');
   await page.setViewportSize({ width: 1600, height: 720 });
   await page.locator('[data-a=demo]').click();
-  await page.evaluate(() => { M[0].img='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="200"%3E%3Crect width="100" height="200" fill="red"/%3E%3C/svg%3E'; go('home'); });
-  const artwork=await page.locator('#hero .poster-main').evaluate(el=>({fit:getComputedStyle(el).objectFit, filter:getComputedStyle(el).filter}));
+  await page.route('https://wallpaper.test/**', route=>route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="red"/></svg>'}));
+  await page.evaluate(() => {const movies=sortedHomeMovies();for(let i=0;i<2;i++){const key=backdropKey(movies[i][0],'movie');writeBackdrop(key,'https://wallpaper.test/'+i+'.svg');heroValidated.add(key);heroChecked.add(key)}heroSelectedKey='';go('home')});
+  assert.equal(await page.locator('#hero .poster-main, #hero .poster-blur').count(),0);
+  const artwork=await page.locator('#hero .hero-wallpaper .landscape-img').evaluate(el=>({fit:getComputedStyle(el).objectFit, filter:getComputedStyle(el).filter}));
   assert.equal(artwork.fit, 'contain'); assert.equal(artwork.filter, 'none');
+  assert.equal(await page.evaluate(()=>heroMovies().length),2,'filmes sem wallpaper validado não devem entrar no Hero');
+  const firstHero=await page.locator('#hero h2').textContent();
+  await page.waitForFunction(first=>document.querySelector('#hero h2')?.textContent!==first, firstHero,{timeout:6500});
+  assert.notEqual(await page.locator('#hero h2').textContent(),firstHero,'Hero deve avançar em cinco segundos');
   const positions = await page.evaluate(() => ({ recent: document.querySelector('.rc').getBoundingClientRect().right,
     hero: document.querySelector('#hero').getBoundingClientRect().left }));
   assert(positions.recent < positions.hero, 'canais recentes devem ficar à esquerda do hero');
+  await page.evaluate(()=>playURL('https://video.test/filme.mp4','Filme Real'));
+  const prime=page.frameLocator('#player iframe');
+  await prime.locator('#brand').waitFor();
+  await page.waitForTimeout(150);
+  assert.equal(await prime.locator('#brand').textContent(),'VITRA-PLAYER');
+  assert.equal(await prime.locator('#ctx').textContent(),'• Filme Real');
+  await prime.locator('#backBtn').click();
+  await page.waitForFunction(()=>!document.querySelector('#player').classList.contains('on'));
   // A remote can reach the season and horizontally scroll to any rendered episode.
   await page.evaluate(() => go('series'));
   await page.locator('#sgrid .scard').first().click();

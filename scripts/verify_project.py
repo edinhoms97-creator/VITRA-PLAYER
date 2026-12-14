@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Check the packaged UI before a build or inside a built APK, with no dependencies."""
 import argparse
+import base64
+import re
 import hashlib
 from pathlib import Path
 import sys
@@ -34,6 +36,10 @@ def main():
             fail(f'marcador essencial ausente: {marker.decode()}')
     if content.count(b'data:image/jpeg;base64,') < 2:
         fail('o fundo ou o QR incorporado não foi encontrado')
+    player_asset = ROOT / 'app/src/main/assets/primeon-player.html'
+    player_match = re.search(rb"const primePage='([A-Za-z0-9+/=]+)'", content)
+    if not player_asset.is_file() or not player_match or base64.b64decode(player_match.group(1)) != player_asset.read_bytes():
+        fail('player incorporado ao HTML difere do player Android')
     wrapper = ROOT / 'gradle/wrapper/gradle-wrapper.jar'
     if not wrapper.is_file() or not zipfile.is_zipfile(wrapper):
         fail('Gradle Wrapper JAR ausente ou invalido')
@@ -42,11 +48,14 @@ def main():
         try:
             with zipfile.ZipFile(args.apk) as apk:
                 packaged = apk.read('assets/index.html')
+                packaged_player = apk.read('assets/primeon-player.html')
         except (OSError, KeyError, zipfile.BadZipFile) as exc:
             fail(f'APK inválido ou sem assets/index.html: {exc}')
         if packaged != content:
             fail('o HTML dentro do APK não corresponde ao HTML atualizado')
-        print(f'OK: assets/index.html está íntegro em {args.apk}')
+        if packaged_player != player_asset.read_bytes():
+            fail('player dentro do APK não corresponde ao player incorporado')
+        print(f'OK: HTML e player estão íntegros em {args.apk}')
 
 
 if __name__ == '__main__':
