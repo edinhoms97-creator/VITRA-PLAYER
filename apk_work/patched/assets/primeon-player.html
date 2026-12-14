@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>VITRA-PLAYER — Player</title>
+<style>
+/* ==========================================================================
+   VITRA-PLAYER — Player unificado (Canais • Filmes • Séries)
+   Estética: preto / cinza-chumbo, vidro fosco, branco de alto contraste, 16:9
+   ========================================================================== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;background:#000;overflow:hidden;
+  font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#f5f5f5}
+:root{
+  --glass:rgba(18,18,20,.55);
+  --glass-strong:rgba(12,12,14,.72);
+  --stroke:rgba(255,255,255,.14);
+  --txt:#f5f5f5;
+  --txt-dim:rgba(255,255,255,.62);
+  --ring:0 0 0 2px #fff,0 0 18px rgba(255,255,255,.35);
+}
+#app:focus{outline:none}
+#app{position:fixed;top:0;right:0;bottom:0;left:0;width:100vw;height:100vh;height:100dvh;max-width:100%;max-height:100%;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
+
+/* ------------------------------- Mídia ---------------------------------- */
+#mediaWrap{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;background:#000}
+#mediaBox{position:relative;width:100%;height:100%;overflow:hidden}
+#video,#mediaFallback{width:100%;height:100%;display:block}
+#video{background:#000;object-fit:contain;object-position:center;margin:0 auto}
+#mediaFallback{position:absolute;top:0;right:0;bottom:0;left:0;
+  background:radial-gradient(120% 90% at 30% 20%,#1b1b1e 0%,#0a0a0b 55%,#000 100%)}
+#mediaFallback::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;
+  background:radial-gradient(60% 45% at 68% 68%,rgba(255,255,255,.05),transparent 70%);
+  animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(-4%, -3%)}to{transform:translate(4%, 3%)}}
+
+
+/* -------------------------------- UI ------------------------------------ */
+#ui{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;transition:opacity .35s ease}
+#ui.ui-hidden{opacity:0;pointer-events:none}
+
+.btn{display:inline-flex;align-items:center;gap:9px;padding:10px 18px;border-radius:999px;
+  border:1px solid var(--stroke);background:var(--glass);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  color:var(--txt);font-size:14px;font-weight:600;letter-spacing:.4px;cursor:pointer;outline:none;white-space:nowrap}
+.btn svg{display:none}
+.btn:focus{box-shadow:var(--ring)}
+.btn.active{box-shadow:0 0 0 1.5px #fff,0 0 14px rgba(255,255,255,.25)}
+.btn.accent{background:rgba(255,255,255,.16)}
+.btn svg,.iconBtn svg,.miniBtn svg,.roundCtrl svg{width:18px;height:18px;fill:none;
+  stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.iconBtn{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--stroke);background:var(--glass);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--txt);cursor:pointer;outline:none}
+.iconBtn:focus{box-shadow:var(--ring)}
+.miniBtn{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--stroke);background:rgba(255,255,255,.08);color:var(--txt);cursor:pointer;outline:none}
+.miniBtn:focus{box-shadow:var(--ring)}
+
+/* Cabeçalho */
+#header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;
+  padding:16px 20px;background:transparent}
+#brand{font-weight:800;font-size:20px;letter-spacing:.6px}
+#ctx{color:var(--txt-dim);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#headRight{margin-left:auto;display:flex;align-items:center;gap:10px}
+.meta{color:var(--txt-dim);font-size:13px;letter-spacing:.4px;white-space:nowrap}
+.badge4k{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;font-size:12px;
+  font-weight:700;border:1px solid var(--stroke);background:var(--glass);letter-spacing:.4px}
+
+/* Zona central */
+#centerZone{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#centerZone>*{pointer-events:auto}
+.ctrlCapsule>*+*{margin-left:20px}
+.ctrlCapsule{display:flex;align-items:center;padding:14px 24px;border-radius:999px;
+  background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--stroke)}
+.roundCtrl{width:66px;height:66px;border-radius:50%;border:1px solid var(--stroke);
+  background:rgba(255,255,255,.07);color:var(--txt);cursor:pointer;outline:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600}
+.roundCtrl:focus{box-shadow:var(--ring)}
+.roundCtrl.big{width:100px;height:100px;position:relative}
+.roundCtrl.big svg{width:34px;height:34px}
+.roundCtrl.big .plabel{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:10px;
+  letter-spacing:1.2px;color:var(--txt-dim);font-weight:700}
+#btnPause .ic-play{display:none}
+#btnPause .l-play{display:none}
+#ui.is-paused #btnPause .ic-pause{display:none}
+#ui.is-paused #btnPause .ic-play{display:block}
+#ui.is-paused #btnPause .l-pause{display:none}
+#ui.is-paused #btnPause .l-play{display:block}
+
+/* EPG (modo Canais) — cartão compacto, sem brilho/volume e compatível com WebViews antigas */
+#epgPanel{position:absolute;right:24px;bottom:88px;width:400px;max-width:calc(100% - 24px);max-height:38vh;display:flex;flex-direction:column;border-radius:14px;
+  background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--stroke);overflow:hidden}
+#epgHead{display:flex;flex:none;align-items:center;padding:8px 12px 6px;min-width:0}
+#epgHead>*+*{margin-left:6px}
+.epg-title{font-weight:700;font-size:14px;white-space:nowrap}
+.epg-hint{color:var(--txt-dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.epg-spacer{flex:1}
+#epgRows{flex:1 1 auto;min-height:0;max-height:200px;overflow-y:auto;padding:0 8px 8px;scrollbar-width:thin}
+.epg-row{padding:7px 10px;border-radius:10px;font-size:13px;color:var(--txt);cursor:pointer;outline:none}
+.epg-row b{font-weight:700}
+.epg-row:focus{background:rgba(255,255,255,.12);box-shadow:var(--ring)}
+.now-pct{height:3px;background:rgba(255,255,255,.25);border-radius:2px;margin-top:8px;overflow:hidden}
+.now-fill{height:100%;width:0;background:#fff;border-radius:2px}
+
+/* Progresso (Filmes e Séries) */
+#progressRow{position:absolute;left:0;right:0;bottom:78px;padding:0 32px;display:flex;align-items:center;gap:16px}
+.time{color:var(--txt-dim);font-size:13px;min-width:74px;text-align:center;font-variant-numeric:tabular-nums}
+#progressTrack{position:relative;flex:1;height:22px;display:flex;align-items:center;cursor:pointer;outline:none;border-radius:12px}
+#progressTrack::before{content:"";position:absolute;left:0;right:0;top:50%;height:6px;transform:translateY(-50%);
+  border-radius:3px;background:rgba(255,255,255,.25)}
+#progressTrack:focus::before{box-shadow:var(--ring)}
+#progressFill{position:absolute;left:0;top:50%;height:6px;transform:translateY(-50%);background:#fff;border-radius:3px;width:0}
+#progressKnob{position:absolute;top:50%;left:0;width:16px;height:16px;border-radius:50%;background:#fff;
+  transform:translate(-50%,-50%);box-shadow:0 2px 8px rgba(0,0,0,.6)}
+#preview{position:absolute;bottom:26px;transform:translateX(-50%);width:132px;padding:7px;border-radius:12px;
+  background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--stroke);display:none;text-align:center;z-index:5;pointer-events:none}
+#previewFrame{width:100%;height:66px;border-radius:7px;
+  background:linear-gradient(135deg,#2b2b30 0%,#101013 60%,#000 100%)}
+#previewTime{font-size:12px;color:var(--txt);margin-top:5px;font-variant-numeric:tabular-nums}
+
+/* Barra inferior */
+#bottomBar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;
+  padding:14px 20px;background:transparent}
+#bottomLeft{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#bottomRight{margin-left:auto;display:flex;align-items:center;gap:12px}
+
+/* Menus pop-up (Proporção, Velocidade, Qualidade, Áudio/Lendas) */
+#menuLayer{position:absolute;top:0;right:0;bottom:0;left:0;display:none;z-index:6}
+#menuLayer.open{display:block}
+#menu{position:absolute;bottom:92px;left:50%;transform:translateX(-50%);min-width:250px;border-radius:14px;
+  background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--stroke);padding:8px;max-height:calc(100% - 120px);max-width:90%;overflow-y:auto}
+.menu-item{padding:11px 16px;border-radius:9px;font-size:14px;cursor:pointer;outline:none;white-space:nowrap}
+.menu-item.sel::after{content:" ✓";font-weight:700}
+.menu-item:focus{box-shadow:var(--ring);background:rgba(255,255,255,.1)}
+
+/* Toast */
+#toast{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);padding:10px 22px;border-radius:999px;
+  background:var(--glass-strong);border:1px solid var(--stroke);backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);opacity:0;transition:opacity .3s;z-index:7;font-size:14px;pointer-events:none}
+
+/* Keep the dark glass look without repeated large WebView blur on TV hardware. */
+html.tv-performance .btn,html.tv-performance .iconBtn,html.tv-performance .ctrlCapsule,
+html.tv-performance #epgPanel,html.tv-performance #menu,html.tv-performance #toast{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Video remains edge-to-edge; only player controls respect TV overscan. */
+html.tv-safe #ui,html.tv-safe #menuLayer{top:5%;right:5%;bottom:5%;left:5%}
+html.tv-safe #toast{bottom:calc(5% + 112px)}
+
+/* VITRA-PLAYER: full-width header, compact controls and balanced spacing. */
+#header{width:100%;box-sizing:border-box;padding:12px 20px;gap:10px}
+#brand{flex:none;white-space:nowrap;font-size:19px}
+#ctx{flex:1 1 auto;min-width:0}
+#headRight{flex:none;gap:8px}
+.live-quality{display:inline-flex;align-items:center;justify-content:center;padding:4px 10px;border:1px solid var(--stroke);border-radius:999px;background:var(--glass-strong);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
+.live-quality[hidden]{display:none!important}
+#bottomBar{gap:10px;padding:12px 20px}
+#bottomLeft,#bottomRight{gap:10px}
+#bottomBar .btn{padding:8px 13px;gap:7px;font-size:12px}
+#bottomBar .btn svg{width:16px;height:16px}
+.roundCtrl{width:54px;height:54px}
+.roundCtrl.big{width:72px;height:72px}
+.roundCtrl.big svg{width:26px;height:26px}
+.roundCtrl.big .plabel{bottom:8px;font-size:9px}
+.ctrlCapsule>*+*{margin-left:14px}
+.ctrlCapsule{padding:10px 18px}
+@media(max-width:620px){#header{padding:9px 12px;gap:7px}#header .btn{padding:7px 10px;font-size:11px}#brand{font-size:14px}#ctx,.meta{font-size:11px}#headRight{gap:5px}.live-quality{font-size:10px;padding:3px 6px}#bottomBar{padding:10px 12px}#bottomBar .btn{font-size:10px;padding:7px 10px;gap:5px}#bottomLeft,#bottomRight{gap:7px}.roundCtrl.big{width:64px;height:64px}}
+</style>
+</head>
+<body>
+<div id="app" tabindex="-1">
+  <div id="mediaWrap">
+    <div id="mediaBox">
+      <video id="video" playsinline></video>
+      <div id="mediaFallback"></div>
+    </div>
+  </div>
+
+
+  <div id="ui">
+    <header id="header">
+      <button id="backBtn" class="btn focusable" tabindex="-1" aria-label="Voltar"></button>
+      <span id="brand">VITRA-PLAYER</span>
+      <span id="ctx"></span>
+      <div id="headRight"></div>
+    </header>
+
+    <div id="centerZone"></div>
+
+    <section id="epgPanel" hidden aria-label="EPG — Programação">
+      <div id="epgHead">
+        <span class="epg-title">EPG • PROGRAMAÇÃO</span>
+        <span class="epg-hint">(Rolar para ver mais ▾)</span>
+        <span class="epg-spacer"></span>
+        <button id="epgUp" class="miniBtn focusable" tabindex="-1" aria-label="Subir programação"></button>
+        <button id="epgDown" class="miniBtn focusable" tabindex="-1" aria-label="Descer programação"></button>
+      </div>
+      <div id="epgRows"></div>
+    </section>
+
+    <div id="progressRow" hidden>
+      <span class="time" id="tCur">00:00</span>
+      <div id="progressTrack" class="focusable" tabindex="-1" aria-label="Barra de progresso">
+        <div id="progressFill"></div>
+        <div id="progressKnob"></div>
+        <div id="preview"><div id="previewFrame"></div><div id="previewTime">00:00</div></div>
+      </div>
+      <span class="time" id="tEnd">00:00</span>
+    </div>
+
+    <footer id="bottomBar">
+      <div id="bottomLeft"></div>
+      <div id="bottomRight"></div>
+    </footer>
+  </div>
+
+  <div id="menuLayer"><div id="menu"></div></div>
+  <div id="toast"></div>
+</div>
+<script>
+(function() {
+  "use strict";
+  var _a;
+  const MOCK = {
+    live: { channel: "", program: "", quality: "", clock: "", epg: [] },
+    movie: { title: "", dur: 0, cur: 0 },
+    series: { title: "", ep: "", dur: 0, cur: 0, next: "" }
+  };
+  let playbackData = { mode: "movie", title: "", epg: [], items: [], index: 0 };
+  let playbackSnapshot = { paused: true, current: 0, duration: 0, volume: 1 };
+  const NATIVE = window.VitraPlayback || null;
+  let MODE = "live";
+  const $ = (id) => document.getElementById(id);
+  const fmt = (s) => {
+    s = Math.max(0, Math.floor(s));
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = (n) => String(n).padStart(2, "0");
+    return h > 0 ? h + ":" + p(m) + ":" + p(x) : p(m) + ":" + p(x);
+  };
+  let toastT;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.style.opacity = 1;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => t.style.opacity = 0, 1600);
+  }
+  function svg(path, extra) {
+    return '<svg viewBox="0 0 24 24" ' + (extra || "") + ">" + path + "</svg>";
+  }
+  const ICONS = {
+    back: svg('<path d="M19 12H5M12 19l-7-7 7-7"/>'),
+    pause: svg('<path d="M8 5v14M16 5v14"/>'),
+    play: svg('<path d="M7 4l13 8-13 8z"/>'),
+    rew: svg('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),
+    ffw: svg('<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>'),
+    list: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'),
+    ratio: svg('<path d="M4 9V5h4M20 15v4h-4M4 5l6 6M20 19l-6-6"/>'),
+    speed: svg('<circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/>'),
+    cc: svg('<path d="M4 5h16v14H4z"/><path d="M9 10a2 2 0 1 0 0 4M16 10a2 2 0 1 0 0 4"/>'),
+    gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'),
+    epg: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M8.5 15.5l2 2 4-4.5"/>'),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M12 11v5"/>'),
+    cast: svg('<path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/><path d="M3 18a3 3 0 0 1 3 3M3 14a7 7 0 0 1 7 7M3 10a11 11 0 0 1 11 11"/>'),
+    up: svg('<path d="M18 15l-6-6-6 6"/>'),
+    down: svg('<path d="M6 9l6 6 6-6"/>'),
+    eps: svg('<path d="M4 6h16M4 12h16M4 18h16M9 4v4"/>')
+  };
+  let menuOpen = false, menuReturnFocus = null;
+  function openMenu(items, title) {
+    const layer = $("menuLayer"), menu = $("menu");
+    menu.innerHTML = title ? '<div class="menu-item" style="color:var(--txt-dim);font-weight:700;cursor:default">' + title + "</div>" : "";
+    items.forEach((it) => {
+      const d = document.createElement("div");
+      d.className = "menu-item focusable" + (it.sel ? " sel" : "");
+      d.tabIndex = -1;
+      d.textContent = it.label;
+      d.addEventListener("click", () => {
+        it.fn();
+        closeMenu();
+      });
+      menu.appendChild(d);
+    });
+    layer.classList.add("open");
+    menuOpen = true;
+    menuReturnFocus = document.activeElement;
+    const f = menu.querySelector(".menu-item.focusable");
+    if (f) focusPlayer(f);
+  }
+  function closeMenu() {
+    $("menuLayer").classList.remove("open");
+    menuOpen = false;
+    if (menuReturnFocus) {
+      focusPlayer(menuReturnFocus);
+      menuReturnFocus = null;
+    }
+  }
+  $("menuLayer").addEventListener("click", (e) => {
+    if (e.target.id === "menuLayer") closeMenu();
+  });
+  function setBtn(el, icon, label, cls) {
+    el.innerHTML = (icon ? ICONS[icon] : "") + (label ? "<span>" + label + "</span>" : "");
+    el.className = "btn focusable " + (cls || "");
+  }
+  function buildHead(m) {
+    $("backBtn").innerHTML = ICONS.back + "<span>VOLTAR</span>";
+    const right = $("headRight");
+    right.innerHTML = "";
+    if (m === "live") {
+      $("ctx").textContent = MOCK.live.channel + " | " + MOCK.live.program;
+      right.innerHTML = '<span id="live-quality" class="live-quality" hidden></span><span class="meta">• AO VIVO • <span id="clock"></span></span>';
+      updateClock();
+      updateQuality();
+    } else if (m === "movie") {
+      $("ctx").textContent = "• " + MOCK.movie.title;
+      right.innerHTML = '<button class="iconBtn focusable" tabindex="-1" aria-label="Configurações">' + ICONS.gear + "</button>";
+    } else {
+      $("ctx").textContent = "| " + MOCK.series.title + " • " + MOCK.series.ep;
+      right.innerHTML = '<button class="iconBtn focusable" tabindex="-1" aria-label="Informações">' + ICONS.info + '</button><button class="iconBtn focusable" tabindex="-1" aria-label="Transmitir">' + ICONS.cast + "</button>";
+    }
+  }
+  function buildCenter(m) {
+    const z = $("centerZone");
+    if (m === "live") {
+      z.innerHTML = '<button id="btnPause" class="roundCtrl big focusable" tabindex="-1" aria-label="Reproduzir ou pausar"><span class="ic-pause">' + ICONS.pause + '</span><span class="ic-play">' + ICONS.play + "</span></button>";
+    } else {
+      z.innerHTML = '<div class="ctrlCapsule"><button id="btnRew" class="roundCtrl focusable" tabindex="-1">' + ICONS.rew + '<span>-10s</span></button><button id="btnPause" class="roundCtrl big focusable" tabindex="-1" aria-label="Reproduzir ou pausar"><span class="ic-pause">' + ICONS.pause + '</span><span class="ic-play">' + ICONS.play + '</span></button><button id="btnFfw" class="roundCtrl focusable" tabindex="-1">' + ICONS.ffw + "<span>+10s</span></button></div>";
+    }
+    $("btnPause").addEventListener("click", togglePlay);
+    const r = $("btnRew"), f = $("btnFfw");
+    if (r) r.addEventListener("click", () => seekBy(-10));
+    if (f) f.addEventListener("click", () => seekBy(10));
+  }
+  function pill(html, fn, cls) {
+    const b = document.createElement("button");
+    b.className = "btn focusable " + (cls || "");
+    b.tabIndex = -1;
+    b.innerHTML = html;
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function buildBottom(m) {
+    const L = $("bottomLeft"), R = $("bottomRight");
+    L.innerHTML = "";
+    R.innerHTML = "";
+    const menuOpts = (list, sel, fn, title) => openMenu(list.map((x) => ({ label: x.label, sel: x.id === sel, fn: () => fn(x.id) })), title);
+    const ratioBtn = pill(ICONS.ratio + "<span>PROPORÇÃO" + (m === "movie" ? " DA TELA" : "") + "</span>", () => {
+      menuOpts(
+        [
+          { id: "contain", label: "Conter (sem corte)" },
+          { id: "cover", label: "Preencher (cortar bordas)" },
+          { id: "fill", label: "Esticar (tela inteira)" },
+          { id: "43", label: "Pillarbox 4:3" }
+        ],
+        state.ratio,
+        applyRatio,
+        null
+      );
+    });
+    const speedBtn = pill(ICONS.speed + '<span>VELOCIDADE (<span id="spdLbl">' + state.speed + "x</span>)</span>", () => {
+      menuOpts(
+        [0.5, 0.75, 1, 1.25, 1.5, 2].map((v) => ({ id: v, label: v + "x" })),
+        state.speed,
+        (v) => {
+          state.speed = v;
+          $("spdLbl").textContent = v + "x";
+          vid.playbackRate = v;
+          toast("Velocidade: " + v + "x");
+        },
+        null
+      );
+    });
+    if (m === "live") {
+      L.appendChild(pill(ICONS.list + "<span>LISTA DE CANAIS</span>", () => showItems("LISTA DE CANAIS")));
+      L.appendChild(ratioBtn);
+      const epgBtn = pill(ICONS.epg + '<span>EPG (<span id="epgState">ATIVO</span>)</span>', () => {
+        state.epgOn = !state.epgOn;
+        $("epgPanel").hidden = !state.epgOn;
+        $("epgState").textContent = state.epgOn ? "ATIVO" : "INATIVO";
+        epgBtn.classList.toggle("active", state.epgOn);
+      }, "active");
+      L.appendChild(epgBtn);
+      buildEpg();
+    } else if (m === "movie") {
+      L.appendChild(ratioBtn);
+      L.appendChild(speedBtn);
+      L.appendChild(pill(ICONS.cc + "<span>ÁUDIO E LEGENDAS</span>", () => showTracks("audio")));
+      L.appendChild(pill(ICONS.gear + "<span>QUALIDADE</span>", () => showTracks("video")));
+    } else {
+      L.appendChild(pill(ICONS.eps + "<span>EPISÓDIOS</span>", () => showItems("EPISÓDIOS")));
+      L.appendChild(ratioBtn);
+      L.appendChild(speedBtn);
+      R.appendChild(pill(
+        "<span>PRÓXIMO EPISÓDIO</span>" + ICONS.down.replace('d="M6 9l6 6 6-6"', 'd="M12 5v14M6 13l6 6 6-6"'),
+        () => changeItem((playbackData.index || 0) + 1),
+        "accent"
+      ));
+    }
+  }
+  function buildEpg() {
+    const rows = $("epgRows");
+    rows.innerHTML = "";
+    MOCK.live.epg.forEach((p) => {
+      const d = document.createElement("div");
+      d.className = "epg-row focusable";
+      d.tabIndex = -1;
+      d.innerHTML = (p.tag ? "<b>" + escapeText(p.tag) + ": </b>" : "") + escapeText(p.ini) + " - " + escapeText(p.fim) + " | " + escapeText(p.nome) + (p.agora ? '<div class="now-pct"><div class="now-fill" style="width:' + p.pct + '%"></div></div>' : "");
+      d.addEventListener("click", () => toast("Programa: " + p.nome));
+      rows.appendChild(d);
+    });
+  }
+  function initProgress() {
+    let dur = playbackSnapshot.duration || 0;
+    $("tEnd").textContent = fmt(dur);
+    const track = $("progressTrack");
+    function paint(t) {
+      t = Math.min(t, dur);
+      $("tCur").textContent = fmt(t);
+      $("progressFill").style.width = (dur ? t / dur * 100 : 0) + "%";
+      $("progressKnob").style.left = (dur ? t / dur * 100 : 0) + "%";
+    }
+    state.paint = paint;
+    state.setDuration = (value) => {
+      dur = Number.isFinite(value) ? Math.max(0, value) : 0;
+      $("tEnd").textContent = fmt(dur);
+    };
+    paint(0);
+    let dragging = false;
+    track.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      track.setPointerCapture(e.pointerId);
+      move(e);
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (dragging) move(e);
+      showPreview(e);
+    });
+    track.addEventListener("pointerup", () => dragging = false);
+    track.addEventListener("pointerleave", hidePreview);
+    function timeAt(e) {
+      const r = track.getBoundingClientRect();
+      return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur;
+    }
+    function move(e) {
+      if (MODE === "live" || !dur) return;
+      paint(timeAt(e));
+      state.cur = timeAt(e);
+      vid.currentTime = state.cur;
+    }
+    function showPreview(e) {
+      if (MODE === "live") return;
+      const r = track.getBoundingClientRect(), t = timeAt(e), p = $("preview");
+      p.style.display = "block";
+      p.style.left = (e.clientX - r.left) / r.width * 100 + "%";
+      $("previewTime").textContent = fmt(t);
+    }
+    function hidePreview() {
+      $("preview").style.display = "none";
+    }
+    track.addEventListener("keydown", (e) => {
+      if (MODE === "live") return;
+      const cur = state.cur || 0;
+      if (e.key === "ArrowLeft") {
+        seekBy(-10);
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (e.key === "ArrowRight") {
+        seekBy(10);
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    });
+  }
+  const RATIOS = { contain: "contain", cover: "cover", fill: "fill", "43": "43" };
+  function applyRatio(id) {
+    state.ratio = id;
+    const v = vid, box = $("mediaBox");
+    if (NATIVE) NATIVE.ratio(id);
+    if (id === "43") {
+      v.style.objectFit = "contain";
+      const w = Math.min(box.clientWidth, box.clientHeight * 4 / 3);
+      v.style.width = w + "px";
+      v.style.maxWidth = "100%";
+    } else {
+      v.style.width = "100%";
+      v.style.maxWidth = "none";
+      v.style.objectFit = RATIOS[id];
+    }
+    toast("Proporção: " + { contain: "Conter", cover: "Preencher", fill: "Esticar", "43": "4:3" }[id]);
+  }
+  const element = $("video");
+  const vid = NATIVE ? {
+    style: element.style,
+    get paused() {
+      return playbackSnapshot.paused;
+    },
+    get currentTime() {
+      return playbackSnapshot.current;
+    },
+    set currentTime(v) {
+      NATIVE.seek(Math.max(0, v));
+      playbackSnapshot.current = v;
+    },
+    get volume() {
+      return playbackSnapshot.volume;
+    },
+    set volume(v) {
+      NATIVE.setVolume(v);
+    },
+    set playbackRate(v) {
+      NATIVE.speed(v);
+    },
+    play() {
+      NATIVE.play();
+      return Promise.resolve();
+    },
+    pause() {
+      NATIVE.pause();
+    }
+  } : element;
+  function togglePlay() {
+    const ui = $("ui");
+    if (vid.paused) {
+      vid.play().catch(() => {
+      });
+      ui.classList.remove("is-paused");
+      toast("Reproduzindo");
+    } else {
+      vid.pause();
+      ui.classList.add("is-paused");
+      toast("Pausado");
+    }
+  }
+  function seekBy(s) {
+    if (MODE === "live") {
+      toast("Ao vivo — não é possível voltar");
+      return;
+    }
+    state.cur = Math.max(0, (state.cur || 0) + s);
+    state.paint(state.cur);
+    vid.currentTime = state.cur;
+  }
+  function updateClock() {
+    const c = $("clock");
+    if (!c) return;
+    const d = /* @__PURE__ */ new Date();
+    c.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function updateQuality() {
+    const badge = $("live-quality");
+    if (!badge) return;
+    const height = Number(playbackSnapshot.videoHeight) || 0;
+    badge.hidden = height <= 0;
+    badge.textContent = height > 0 ? height + "p" : "";
+  }
+  setInterval(updateClock, 1e3);
+  let hideT, remoteNavigated = false;
+  function hideControls() {
+    clearTimeout(hideT);
+    $("ui").classList.add("ui-hidden");
+    remoteNavigated = false;
+    $("app").focus({ preventScroll: true });
+  }
+  function wake() {
+    $("ui").classList.remove("ui-hidden");
+    clearTimeout(hideT);
+    hideT = setTimeout(() => {
+      if (!menuOpen && !remoteNavigated) hideControls();
+    }, 4e3);
+  }
+  function toggleControls() {
+    if ($("ui").classList.contains("ui-hidden")) {
+      remoteNavigated = false;
+      wake();
+      focusPlayer($("btnPause"));
+    } else hideControls();
+  }
+  function playerBack() {
+    if (menuOpen) {
+      closeMenu();
+      wake();
+    } else if (!$("ui").classList.contains("ui-hidden")) hideControls();
+    else closePlayer();
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest(".focusable,button,a,input,#menuLayer")) {
+      if (!$("ui").classList.contains("ui-hidden")) wake();
+      return;
+    }
+    toggleControls();
+  });
+  const FOCUSABLE = ".focusable";
+  function playerVisible(el) {
+    if (!el || !el.isConnected || el.offsetParent === null || el.closest("[hidden],.ui-hidden")) return false;
+    const css = getComputedStyle(el);
+    return css.visibility !== "hidden" && css.display !== "none";
+  }
+  function focusPlayer(el) {
+    var _a2;
+    if (!playerVisible(el)) return;
+    try {
+      el.focus({ preventScroll: true });
+    } catch (e) {
+      el.focus();
+    }
+    try {
+      (_a2 = el.scrollIntoView) == null ? void 0 : _a2.call(el, { behavior: "smooth", block: "nearest", inline: "nearest" });
+    } catch (e) {
+    }
+  }
+  function focusables() {
+    return [...document.querySelectorAll(FOCUSABLE)].filter(playerVisible);
+  }
+  function moveFocus(dir) {
+    const els = focusables();
+    if (!els.length) return;
+    const cur = document.activeElement;
+    let idx = els.indexOf(cur), best = -1, bestD = 1e9;
+    const r = cur && cur.getBoundingClientRect ? cur.getBoundingClientRect() : null;
+    const cx = r ? r.left + r.width / 2 : innerWidth / 2, cy = r ? r.top + r.height / 2 : innerHeight / 2;
+    els.forEach((el, i) => {
+      if (el === cur) return;
+      const b = el.getBoundingClientRect(), ex = b.left + b.width / 2, ey = b.top + b.height / 2;
+      const dx = ex - cx, dy = ey - cy;
+      let ok = false, d = 0;
+      if (dir === "left") {
+        ok = dx < -8 && Math.abs(dy) < Math.abs(dx) * 1.6 + 60;
+        d = Math.abs(dx) + Math.abs(dy) * 2;
+      }
+      if (dir === "right") {
+        ok = dx > 8 && Math.abs(dy) < Math.abs(dx) * 1.6 + 60;
+        d = Math.abs(dx) + Math.abs(dy) * 2;
+      }
+      if (dir === "up") {
+        ok = dy < -8 && Math.abs(dx) < Math.abs(dy) * 1.6 + 80;
+        d = Math.abs(dy) + Math.abs(dx) * 2;
+      }
+      if (dir === "down") {
+        ok = dy > 8 && Math.abs(dx) < Math.abs(dy) * 1.6 + 80;
+        d = Math.abs(dy) + Math.abs(dx) * 2;
+      }
+      if (ok && d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    if (best >= 0) focusPlayer(els[best]);
+    else if (!playerVisible(cur)) focusPlayer(els[0]);
+  }
+  document.addEventListener("keydown", (e) => {
+    var _a2;
+    if (e.key === "Escape" || e.key === "Backspace" || e.keyCode === 4 || e.keyCode === 10009 || e.keyCode === 461) {
+      e.preventDefault();
+      playerBack();
+      return;
+    }
+    if (menuOpen) {
+      const items = [...document.querySelectorAll("#menu .menu-item.focusable")];
+      const i = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") {
+        focusPlayer(items[Math.min(i + 1, items.length - 1)]);
+        e.preventDefault();
+      }
+      if (e.key === "ArrowUp") {
+        focusPlayer(items[Math.max(i - 1, 0)]);
+        e.preventDefault();
+      }
+      if (e.key === "Enter" || e.keyCode === 13 || e.keyCode === 23) {
+        document.activeElement.click();
+        e.preventDefault();
+      }
+      return;
+    }
+    if (e.key === "Enter" || e.keyCode === 13 || e.keyCode === 23) {
+      if (!$("ui").classList.contains("ui-hidden") && remoteNavigated && ((_a2 = document.activeElement) == null ? void 0 : _a2.matches(FOCUSABLE))) {
+        document.activeElement.click();
+        wake();
+      } else toggleControls();
+      e.preventDefault();
+      return;
+    }
+    if (e.key === " ") {
+      togglePlay();
+      wake();
+      e.preventDefault();
+      return;
+    }
+    if (e.key.startsWith("Arrow")) {
+      if ($("ui").classList.contains("ui-hidden")) {
+        remoteNavigated = false;
+        wake();
+        focusPlayer($("btnPause"));
+        e.preventDefault();
+        return;
+      }
+      remoteNavigated = true;
+      wake();
+    }
+    switch (e.key) {
+      case "ArrowLeft":
+        moveFocus("left");
+        e.preventDefault();
+        break;
+      case "ArrowRight":
+        moveFocus("right");
+        e.preventDefault();
+        break;
+      case "ArrowUp":
+        moveFocus("up");
+        e.preventDefault();
+        break;
+      case "ArrowDown":
+        moveFocus("down");
+        e.preventDefault();
+        break;
+      case "MediaPlayPause":
+        togglePlay();
+        break;
+      case "MediaTrackNext":
+        seekBy(30);
+        break;
+      case "MediaTrackPrevious":
+        seekBy(-30);
+        break;
+    }
+  });
+  const state = { ratio: "contain", speed: 1, epgOn: true, cur: 0, paint: () => {
+  } };
+  function load(mode, srcUrl) {
+    MODE = mode;
+    $("epgPanel").hidden = mode !== "live";
+    state.epgOn = mode === "live";
+    $("progressRow").hidden = mode === "live";
+    buildHead(mode);
+    buildCenter(mode);
+    buildBottom(mode);
+    const ratio = state.loadedMode === mode ? state.ratio : "fill";
+    state.loadedMode = mode;
+    applyRatio(ratio);
+    if (!state.progressReady) {
+      initProgress();
+      state.progressReady = true;
+    }
+    state.setDuration(0);
+    state.paint(0);
+    $("ui").classList.remove("is-paused");
+    if (srcUrl && !NATIVE) {
+      vid.src = srcUrl;
+      vid.play().catch(() => {
+      });
+    }
+    wake();
+    setTimeout(() => {
+      const f = document.querySelector("#btnPause");
+      if (f && f.offsetParent) focusPlayer(f);
+    }, 50);
+  }
+  window.PrimeOnPlayer = {
+    load: (mode, src) => {
+      if (!["live", "movie", "series"].includes(mode)) throw new Error("modo inválido");
+      load(mode, src);
+    },
+    setEpg: (data) => {
+      if (data) Object.assign(MOCK.live, data);
+      if (MODE === "live") buildEpg();
+    },
+    api: {
+      play: () => !vid.paused || vid.play(),
+      pause: () => vid.pause(),
+      seek: (s) => seekBy(s),
+      setRatio: applyRatio
+    }
+  };
+  function escapeText(value) {
+    const e = document.createElement("span");
+    e.textContent = String(value || "");
+    return e.innerHTML;
+  }
+  function closePlayer() {
+    if (NATIVE) NATIVE.close();
+    else {
+      element.pause();
+      element.removeAttribute("src");
+      window.parent.postMessage({ type: "vitra-player-close" }, "*");
+    }
+  }
+  function changeItem(index) {
+    if (index < 0 || index >= playbackData.items.length) {
+      toast("Não há próximo item");
+      return;
+    }
+    if (NATIVE) NATIVE.selectItem(index);
+    else {
+      playbackData.index = index;
+      const item = playbackData.items[index];
+      VitraPrimeStart({ ...playbackData, title: item.title, url: item.url });
+    }
+  }
+  function showItems(title) {
+    if (!playbackData.items.length) {
+      toast("Nenhum item disponível");
+      return;
+    }
+    openMenu(playbackData.items.map((item, i) => ({ label: item.title, sel: i === playbackData.index, fn: () => changeItem(i) })), title);
+  }
+  function showTracks(type) {
+    if (!NATIVE) {
+      toast("Seleção de faixas depende do navegador");
+      return;
+    }
+    let list = [];
+    try {
+      list = JSON.parse(NATIVE.tracks(type));
+    } catch (e) {
+    }
+    if (type === "audio") list.push({ label: "Legendas…", id: "subtitles" });
+    if (type === "subtitles") list.unshift({ label: "Legendas desativadas", id: "off" });
+    if (type === "video") list.unshift({ label: "Automática", id: "auto" });
+    if (!list.length) {
+      toast("Nenhuma faixa disponível");
+      return;
+    }
+    openMenu(list.map((x) => ({ label: x.label, sel: x.selected, fn: () => {
+      if (x.id === "subtitles") setTimeout(() => showTracks("subtitles"), 0);
+      else NATIVE.selectTrack(type, String(x.id));
+    } })), type === "video" ? "QUALIDADE" : type === "audio" ? "ÁUDIO E LEGENDAS" : "LEGENDAS");
+  }
+  function VitraPrimeStart(data) {
+    playbackData = Object.assign({ mode: "movie", title: "", epg: [], items: [], index: 0 }, data || {});
+    MOCK.live.channel = playbackData.title;
+    MOCK.live.program = playbackData.program || "Programação indisponível";
+    MOCK.live.quality = playbackData.quality || "";
+    MOCK.live.epg = playbackData.epg || [];
+    MOCK.movie.title = playbackData.title;
+    MOCK.series.title = playbackData.title;
+    MOCK.series.ep = playbackData.episode || "";
+    load(playbackData.mode, playbackData.url);
+    $("mediaFallback").hidden = !!playbackData.url || !!NATIVE;
+  }
+  window.VitraPrimeStart = VitraPrimeStart;
+  window.VitraPrimeUpdateContext = (data) => {
+    if (MODE !== "live" || !data) return;
+    playbackData = Object.assign(playbackData, data);
+    MOCK.live.channel = playbackData.title || "";
+    MOCK.live.program = playbackData.program || "Programação indisponível";
+    MOCK.live.epg = playbackData.epg || [];
+    $("ctx").textContent = MOCK.live.channel + " | " + MOCK.live.program;
+    buildEpg();
+  };
+  window.VitraPrimeBack = playerBack;
+  $("backBtn").addEventListener("click", closePlayer);
+  $("epgUp").innerHTML = ICONS.up;
+  $("epgDown").innerHTML = ICONS.down;
+  $("epgUp").addEventListener("click", () => $("epgRows").scrollBy(0, -100));
+  $("epgDown").addEventListener("click", () => $("epgRows").scrollBy(0, 100));
+  element.addEventListener("error", () => toast("Não foi possível reproduzir o vídeo."));
+  element.addEventListener("playing", () => $("mediaFallback").hidden = true);
+  setInterval(() => {
+    if (NATIVE) {
+      try {
+        playbackSnapshot = JSON.parse(NATIVE.snapshot());
+      } catch (e) {
+        return;
+      }
+    } else playbackSnapshot = { paused: element.paused, current: element.currentTime || 0, duration: Number.isFinite(element.duration) ? element.duration : 0, videoHeight: element.videoHeight || 0 };
+    state.cur = playbackSnapshot.current || 0;
+    if (state.setDuration) state.setDuration(playbackSnapshot.duration || 0);
+    state.paint(state.cur);
+    $("ui").classList.toggle("is-paused", !!playbackSnapshot.paused);
+    updateQuality();
+  }, 500);
+  if (NATIVE) {
+    try {
+      document.documentElement.classList.toggle("tv-performance", !!((_a = NATIVE.isTvLayout) == null ? void 0 : _a.call(NATIVE)));
+    } catch (e) {
+    }
+    const style = document.createElement("style");
+    style.textContent = "html,body,#app,#mediaWrap,#mediaBox{background:transparent!important}#video,#mediaFallback{display:none!important}";
+    document.head.appendChild(style);
+  }
+  window.addEventListener("message", (e) => {
+    var _a2;
+    if (e.source === window.parent && ((_a2 = e.data) == null ? void 0 : _a2.type) === "vitra-player-start") {
+      document.documentElement.classList.toggle("tv-safe", !!e.data.data.tvLayout);
+      document.documentElement.classList.toggle("tv-performance", !!e.data.data.tvLayout);
+      VitraPrimeStart(e.data.data);
+    }
+  });
+})();
+</script>
+</body>
+</html>

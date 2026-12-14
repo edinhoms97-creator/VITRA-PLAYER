@@ -1,0 +1,17 @@
+# Ambientes / dependencias geradas
+.venv/
+node_modules/
+__pycache__/
+*.py[cod]
+
+# Dados de entrada obtidos pelo conector Dropbox (nao versionar: APKs de
+# origem e notas de chaves de outros apps). Reobter pelo conector se precisar.
+dropbox/
+
+# Extracoes e rascunhos: reproduciveis a partir dos APKs e dos scripts
+apk_work/extracted/
+apk_work/ref_primeon/
+apk_work/ref_spaceglass/
+apk_work/primePage.decoded.html
+apk_work/primePage.recheck.html
+apk_work/player.diff
