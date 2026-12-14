@@ -69,8 +69,24 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
     assert(shell(), `${section}: painel compartilhado ausente`);
     assert.equal(shell().getAttribute('style'), reference, `${section}: geometria diferente da Home`);
     assert.equal(d.querySelectorAll('.screen.on .navpill .tb').length, 6);
-    assert.equal(d.querySelectorAll('.screen.on > .shared-dock .di').length, 6);
+    assert.equal(d.querySelectorAll('.screen.on > .shared-dock .di').length, 7);
   }
+  const destinations = ['home', 'tv', 'movies', 'series', 'watch', 'favorites'];
+  assert.deepEqual([...d.querySelectorAll('.screen.on .navpill .tb')].map(x => x.dataset.v), destinations);
+  assert.deepEqual([...d.querySelectorAll('.screen.on .shared-dock .di')].map(x => x.dataset.v), [...destinations, 'settings']);
+  for (const origin of ['.navpill', '.shared-dock']) {
+    for (const destination of destinations) {
+      click(`.screen.on ${origin} [data-v=${destination}]`);
+      assert.equal(d.querySelector('.screen.on .navpill .tb.on').dataset.v, destination, `${origin}: aba ${destination}`);
+      assert.equal(d.querySelector('.screen.on .shared-dock .di.on').dataset.v, destination, `${origin}: lateral ${destination}`);
+    }
+  }
+  click('.screen.on .shared-dock [data-v=settings]');
+  assert.equal(d.querySelector('.screen.on .shared-dock .di.on').dataset.v, 'settings');
+  assert.equal(d.querySelectorAll('.screen.on .navpill [data-v=settings]').length, 0);
+  w.go('watch'); assert(d.querySelector('#whead .pl').textContent.startsWith('Watch List'), 'Watch List deve ser a primeira pasta');
+  w.go('movies'); click('#mgrid .mcard'); assert.equal(screen(), 's-mdetail');
+  assert.equal(shell().getAttribute('style'), reference); assert.equal(d.querySelector('.screen.on .shared-dock .on').dataset.v, 'movies');
   w.go('movies'); click('#mgrid .watch-heart');
   w.go('watch'); assert.equal(d.querySelectorAll('#wgrid .wcard').length, 1, 'coração deve adicionar filme');
   click('#wgrid .watch-heart'); assert.equal(d.querySelectorAll('#wgrid .wcard').length, 0, 'coração deve remover item');
@@ -86,10 +102,11 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.equal(d.querySelectorAll('#tvpills .pl').length, 1, 'favoritos devem ter apenas um filtro');
   assert.equal(d.querySelectorAll('#tvgrid .tvc').length, 1, 'favoritos devem conter apenas canais selecionados');
   click('#tvgrid .tvc'); assert.equal(screen(), 's-epg'); assert.equal(shell().getAttribute('style'), reference); w.vitraNativeBack();
-  click('#topbar [data-v=settings]'); w.vitraNativeBack(); assert.equal(screen(), 's-tv');
+  click('.screen.on .shared-dock [data-v=settings]'); w.vitraNativeBack(); assert.equal(screen(), 's-tv');
   w.go('series'); assert.equal(d.querySelectorAll('#sgrid .scard').length, 50, 'séries devem renderizar em lotes');
   click('#sgrid .scard'); await delay(20);
   assert.equal(screen(), 's-sdetail', 'detalhes não devem esperar resposta de rede');
+  assert.equal(shell().getAttribute('style'), reference); assert.equal(d.querySelector('.screen.on .shared-dock .on').dataset.v, 'series');
   assert(d.querySelector('#eps').textContent.includes('Carregando'), 'estado de carregamento ausente');
   w.vitraNativeBack(); await delay(30);
   assert.equal(screen(), 's-series', 'Voltar deve sair durante carregamento'); assert(abortedSeries, 'requisição deve ser cancelada ao voltar');
