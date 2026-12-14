@@ -29,7 +29,7 @@ const dom = new JSDOM(html, {
           });
         });
       }
-      const channels = Array.from({ length: 180 }, (_, i) => ({ stream_id: i + 1, name: `Canal ${i}`, category_id: '1' }));
+      const channels = Array.from({ length: 180 }, (_, i) => ({ stream_id: i + 1, name: `Canal ${i}`, category_id: '1', stream_icon: `https://images.test/channel-${i}.png` }));
       const movies = Array.from({ length: 90 }, (_, i) => ({ stream_id: i + 1, name: `Filme ${i}`, category_id: '2', stream_icon: 'https://images.test/poster.jpg', rating: i===0?'4':'0', rating_5based: i===1?'4.9':'0', added: String(1700000000+i) }));
       const series = Array.from({ length: 90 }, (_, i) => ({ series_id: i + 1, name: `Série ${i}`, category_id: '3', rating: i===1?'9':'1', last_modified: String(1700000000+i) }));
       const data = action === 'get_live_streams' ? channels : action === 'get_live_categories' ? [{ category_id: '1', category_name: 'TV' }]
@@ -117,9 +117,12 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert(mini.some(x=>x[0]==='play'), 'mini player deve iniciar com stream real');
   assert(!d.querySelector('#epg-video-box .chip'), 'badge não pode cobrir o vídeo');
   assert(d.querySelector('#eright .mini-heading .epg-live-label'), 'badge deve ficar nas informações');
+  const logoUrl=()=>d.querySelector('#eright .epg-selected-logo img')?.getAttribute('src');
+  assert.equal(logoUrl(),'https://images.test/channel-0.png', 'painel direito deve exibir logo do canal selecionado');
+  assert.equal(d.querySelector('#eright .epg-selected-logo img').getAttribute('referrerpolicy'),'no-referrer');
   const rows=d.querySelectorAll('#elist .erow'); assert(rows.length>1);
   const initial=mini.filter(x=>x[0]==='full').length;
-  rows[1].click(); assert.equal(mini.filter(x=>x[0]==='full').length,initial, 'primeiro clique no outro canal apenas seleciona');
+  rows[1].click(); assert.equal(logoUrl(),'https://images.test/channel-1.png', 'logo deve acompanhar o canal'); assert.equal(mini.filter(x=>x[0]==='full').length,initial, 'primeiro clique no outro canal apenas seleciona');
   rows[1].click(); assert.equal(mini.filter(x=>x[0]==='full').length,initial+1, 'segundo clique abre em tela cheia');
   click('#eright .mini'); assert(mini.some(x=>x[0]==='full'), 'abrir player principal');
   assert(mini.findLastIndex(x=>x[0]==='stop') < mini.findLastIndex(x=>x[0]==='full'), 'mini deve parar antes do player principal');
