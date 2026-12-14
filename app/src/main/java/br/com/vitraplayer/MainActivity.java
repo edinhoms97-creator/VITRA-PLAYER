@@ -823,6 +823,15 @@ public final class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         // WebView versions differ in whether TV remotes map the center button to Enter.
+        if (customView == null && nativePlayerLayer == null && tvLayout && webView != null
+                && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN || event.getAction() == KeyEvent.ACTION_UP) {
+                boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+                webView.evaluateJavascript("if(window.vitraRemoteEnter)window.vitraRemoteEnter("
+                        + down + "," + (event.getRepeatCount() > 0) + ")", null);
+            }
+            return true;
+        }
         if (customView == null && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) {
             KeyEvent enter = new KeyEvent(event.getDownTime(), event.getEventTime(), event.getAction(),
                     KeyEvent.KEYCODE_ENTER, event.getRepeatCount(), event.getMetaState());

@@ -872,6 +872,12 @@ function activateTextEntry(el){
  if(el.readOnly){el.blur();el.readOnly=false;try{el.focus({preventScroll:true})}catch(e){el.focus()}}
  try{window.VitraAndroid?.openKeyboard?.()}catch(e){}
 }
+// Android TV WebViews can perform native focus traversal before a simulated Enter
+// reaches the page. The native bridge forwards the remote OK key here instead.
+window.vitraRemoteEnter=(down,repeat)=>{
+ const target=cur();if(!target)return;
+ target.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{key:'Enter',code:'Enter',bubbles:true,cancelable:true,repeat:!!repeat}));
+};
 let wlHold=false,wlPend=false;
 document.addEventListener('keydown',e=>{const k=e.key,tg=e.target,inp=tg.tagName==='INPUT';
  if(false){}
