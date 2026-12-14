@@ -29,10 +29,10 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/vitra-tests" jsdom playwright-core > npm-test.log 2>&1 || { echo "::error::Não foi possível instalar dependências de teste"; exit 1; }
           export NODE_PATH="$RUNNER_TEMP/vitra-tests/node_modules"
-          node tests/web-regression.cjs > web-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < web-test.log; exit 1; }
+          timeout 60s node tests/web-regression.cjs > web-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < web-test.log; exit 1; }
           export CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)"
           if [ -z "$CHROME_PATH" ]; then echo "::error::Chromium não disponível no runner"; exit 1; fi
-          node tests/browser-regression.cjs > browser-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < browser-test.log; exit 1; }
+          timeout 90s node tests/browser-regression.cjs > browser-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < browser-test.log; exit 1; }
       - name: Compilar APK de teste
         shell: bash
         run: |

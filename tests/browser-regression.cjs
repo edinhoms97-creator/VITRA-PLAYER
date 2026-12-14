@@ -3,8 +3,9 @@ const { chromium } = require('playwright-core');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const assert = require('assert');
+let browser;
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] });
+  browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 720 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -33,4 +34,4 @@ const assert = require('assert');
   assert.deepEqual(errors, []);
   await browser.close();
   console.log('OK: Chrome real — fundo, painel amplo, teclado e Home.');
-})().catch(error => { console.error(error); process.exitCode = 1; });
+})().catch(async error => { console.error(error); if (browser) await browser.close(); process.exitCode = 1; });
