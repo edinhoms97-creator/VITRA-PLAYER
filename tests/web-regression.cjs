@@ -17,7 +17,7 @@ const dom = new JSDOM(html, {
     Object.defineProperty(w.HTMLElement.prototype, 'offsetHeight', { get: () => 100 });
     w.HTMLMediaElement.prototype.pause = () => {};
     w.HTMLMediaElement.prototype.load = () => {};
-    w.Image = class { constructor(){this.naturalWidth=1600;this.naturalHeight=900} set src(v){this._src=v;setTimeout(()=>this.onload?.(),0)} };
+    w.Image = class { constructor(){this.naturalWidth=1600;this.naturalHeight=900} set src(v){this._src=v;if(v.includes('vertical')){this.naturalWidth=500;this.naturalHeight=900}setTimeout(()=>this.onload?.(),0)} };
     w.CSS = { escape: s => s.replace(/"/g, '\\"') };
     w.fetch = (url, options = {}) => {
       const action = new URL(url).searchParams.get('action');
@@ -35,7 +35,7 @@ const dom = new JSDOM(html, {
       const data = action === 'get_live_streams' ? channels : action === 'get_live_categories' ? [{ category_id: '1', category_name: 'TV' }]
         : action === 'get_vod_streams' ? movies : action === 'get_vod_categories' ? [{ category_id: '2', category_name: 'Drama' }]
         : action === 'get_series' ? series : action === 'get_series_categories' ? [{ category_id: '3', category_name: 'Drama' }]
-        : action === 'get_vod_info' ? { info: { backdrop_path: ['https://images.test/backdrop.jpg'] } } : action === 'get_short_epg' ? { epg_listings: [] } : { user_info: { auth: 1, status: 'Active' } };
+        : action === 'get_vod_info' ? { info: { backdrop_path: [new URL(url).searchParams.get('vod_id')==='3'?'https://images.test/vertical.jpg':'https://images.test/backdrop.jpg'] } } : action === 'get_short_epg' ? { epg_listings: [] } : { user_info: { auth: 1, status: 'Active' } };
       const body = JSON.stringify(data);
       return Promise.resolve({ ok: true, status: 200, text: async () => body });
     };
@@ -65,7 +65,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert(d.querySelector('#hero').textContent.includes('9.8'));
   assert(!d.querySelector('#hero .poster-main, #hero .poster-blur'), 'Hero não deve exibir capa enquanto carrega');
   assert(d.querySelector('#hero .hero-wallpaper .landscape-img'));
-  await delay(100); assert(w.eval('backdropPending.size')>=0);
+  await delay(100); assert(!w.eval("heroMovies().some(([m])=>m.t==='Filme 2')"), 'capa vertical não pode entrar no Hero');
   assert(Object.keys(JSON.parse(w.localStorage.getItem('vitra_backdrops') || w.localStorage.getItem('backdrops') || '{}')).length || w.eval("Object.keys(storage.get('backdrops',{})).length"), 'backdrop deve ser armazenado no cache');
   const recent = d.querySelector('.rc'), hero = d.querySelector('#hero');
   assert(recent && hero && recent.parentElement.style.left === '28px', 'canais precisam permanecer à esquerda');
