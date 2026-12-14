@@ -16,7 +16,7 @@ let browser;
     return { scale: getComputedStyle(stage).transform, panelWidth: p.width, panelLeft: p.left, panelRight: p.right,
       bgWidth: b.width, bgHeight: b.height, background: getComputedStyle(bg).backgroundSize, shadow: getComputedStyle(panel).boxShadow };
   });
-  assert.equal(before.bgWidth, 1600); assert.equal(before.bgHeight, 720); assert.equal(before.background, 'cover');
+  assert.equal(before.bgWidth, 1600); assert.equal(before.bgHeight, 720); assert(before.background.split(',').every(x => x.trim() === 'cover'));
   assert(before.panelWidth > 1400 && before.panelLeft >= 0 && before.panelRight <= 1600, JSON.stringify(before));
   assert.notEqual(before.shadow, 'none');
   await page.locator('#host').focus(); await page.locator('#host').fill('http://example.test');
