@@ -46,6 +46,10 @@ const click = selector => { const el = d.querySelector(selector); assert(el, `n�
 const screen = () => d.querySelector('.screen.on').id;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async () => {
+  const manifest=fs.readFileSync('app/src/main/AndroidManifest.xml','utf8');
+  const activity=fs.readFileSync('app/src/main/java/br/com/vitraplayer/MainActivity.java','utf8');
+  assert(manifest.includes('android:screenOrientation="sensorLandscape"'));
+  assert(activity.includes('setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)'));
   assert.equal(screen(), 's-login');
   assert(d.documentElement.style.getPropertyValue('--app-bg').includes('data:image/jpeg;base64,'), 'fundo não está na camada de viewport');
   assert(/#viewport\{[^}]*background-size:cover/.test(html), 'fundo não cobre a janela');

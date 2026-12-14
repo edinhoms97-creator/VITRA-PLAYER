@@ -36,11 +36,13 @@ let browser;
   await page.evaluate(() => {const movies=sortedHomeMovies();for(let i=0;i<2;i++){const key=backdropKey(movies[i][0],'movie');writeBackdrop(key,'https://wallpaper.test/'+i+'.svg');heroValidated.add(key);heroChecked.add(key)}heroSelectedKey='';go('home')});
   assert.equal(await page.locator('#hero .poster-main, #hero .poster-blur').count(),0);
   const artwork=await page.locator('#hero .hero-wallpaper .landscape-img').evaluate(el=>({fit:getComputedStyle(el).objectFit, filter:getComputedStyle(el).filter}));
-  assert.equal(artwork.fit, 'contain'); assert.equal(artwork.filter, 'none');
+  assert.equal(artwork.fit, 'cover'); assert.equal(artwork.filter, 'none');
   assert.equal(await page.evaluate(()=>heroMovies().length),2,'filmes sem wallpaper validado não devem entrar no Hero');
   const firstHero=await page.locator('#hero h2').textContent();
   await page.waitForFunction(first=>document.querySelector('#hero h2')?.textContent!==first, firstHero,{timeout:6500});
   assert.notEqual(await page.locator('#hero h2').textContent(),firstHero,'Hero deve avançar em cinco segundos');
+  const secondArt=await page.locator('#hero .hero-wallpaper .landscape-img').evaluate(el=>({fit:getComputedStyle(el).objectFit,position:getComputedStyle(el).objectPosition,width:getComputedStyle(el).width,height:getComputedStyle(el).height,parentWidth:getComputedStyle(el.parentElement).width,parentHeight:getComputedStyle(el.parentElement).height}));
+  assert.equal(secondArt.fit,'cover');assert.equal(secondArt.position,'50% 50%');assert.equal(secondArt.width,secondArt.parentWidth);assert.equal(secondArt.height,secondArt.parentHeight);
   const positions = await page.evaluate(() => ({ recent: document.querySelector('.rc').getBoundingClientRect().right,
     hero: document.querySelector('#hero').getBoundingClientRect().left }));
   assert(positions.recent < positions.hero, 'canais recentes devem ficar à esquerda do hero');
@@ -50,6 +52,12 @@ let browser;
   await page.waitForTimeout(150);
   assert.equal(await prime.locator('#brand').textContent(),'VITRA-PLAYER');
   assert.equal(await prime.locator('#ctx').textContent(),'• Filme Real');
+  await page.locator('#player iframe').evaluate(frame=>frame.contentWindow.VitraPrimeStart({mode:'live',title:'Canal',program:'Programa',epg:[]}));
+  assert.equal(await prime.locator('#sliderLeft,#sliderRight,.vslider').count(),0);
+  assert((await prime.locator('#headRight').textContent()).includes('AO VIVO'));
+  const head=await prime.locator('#header').evaluate(el=>({width:el.getBoundingClientRect().width,parent:el.parentElement.getBoundingClientRect().width}));assert(Math.abs(head.width-head.parent)<1);
+  const pauseSize=await prime.locator('#btnPause').evaluate(el=>el.getBoundingClientRect().width);assert(pauseSize<100);
+  const epgButton=prime.locator('#bottomLeft button').filter({hasText:'EPG'});assert(await prime.locator('#epgPanel').isVisible());await epgButton.click();assert(!(await prime.locator('#epgPanel').isVisible()));await epgButton.click();assert(await prime.locator('#epgPanel').isVisible());
   await prime.locator('#backBtn').click();
   await page.waitForFunction(()=>!document.querySelector('#player').classList.contains('on'));
   // A remote can reach the season and horizontally scroll to any rendered episode.

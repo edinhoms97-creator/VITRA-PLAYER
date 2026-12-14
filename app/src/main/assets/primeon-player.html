@@ -90,20 +90,6 @@ html,body{height:100%;background:#000;overflow:hidden;
 #ui.is-paused #btnPause .l-pause{display:none}
 #ui.is-paused #btnPause .l-play{display:block}
 
-/* Barras laterais (somente celular) */
-body:not(.is-mobile) .vslider{display:none}
-.vslider{position:absolute;top:0;bottom:0;width:84px;z-index:4;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:110px 0;outline:none}
-.vslider:focus .vs-track{box-shadow:var(--ring)}
-#sliderLeft{left:0}
-#sliderRight{right:0}
-.vs-icon{width:22px;height:22px;color:var(--txt)}
-.vs-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.vs-label{font-size:12px;letter-spacing:1.4px;color:var(--txt-dim);font-weight:700}
-.vs-track{position:relative;width:14px;height:200px;border-radius:8px;background:rgba(255,255,255,.22);cursor:pointer;touch-action:none}
-.vs-fill{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:8px}
-.vs-pct{position:absolute;left:24px;transform:translateY(50%);font-size:13px;color:var(--txt);white-space:nowrap}
-
 /* EPG (modo Canais) */
 #epgPanel{position:absolute;right:24px;bottom:92px;width:min(470px,72vw);border-radius:16px;
   background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
@@ -156,6 +142,24 @@ body:not(.is-mobile) .vslider{display:none}
 #toast{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);padding:10px 22px;border-radius:999px;
   background:var(--glass-strong);border:1px solid var(--stroke);backdrop-filter:blur(14px);
   -webkit-backdrop-filter:blur(14px);opacity:0;transition:opacity .3s;z-index:7;font-size:14px;pointer-events:none}
+
+/* VITRA-PLAYER: full-width header, compact controls and balanced spacing. */
+#header{width:100%;box-sizing:border-box;padding:12px 20px;gap:10px}
+#brand{flex:none;white-space:nowrap;font-size:19px}
+#ctx{flex:1 1 auto;min-width:0}
+#headRight{flex:none;gap:8px}
+.live-quality{display:inline-flex;align-items:center;justify-content:center;padding:4px 10px;border:1px solid var(--stroke);border-radius:999px;background:var(--glass-strong);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
+.live-quality[hidden]{display:none!important}
+#bottomBar{gap:10px;padding:12px 20px}
+#bottomLeft,#bottomRight{gap:10px}
+#bottomBar .btn{padding:8px 13px;gap:7px;font-size:12px}
+#bottomBar .btn svg{width:16px;height:16px}
+.roundCtrl{width:54px;height:54px}
+.roundCtrl.big{width:72px;height:72px}
+.roundCtrl.big svg{width:26px;height:26px}
+.roundCtrl.big .plabel{bottom:8px;font-size:9px}
+.ctrlCapsule{gap:14px;padding:10px 18px}
+@media(max-width:620px){#header{padding:9px 12px;gap:7px}#header .btn{padding:7px 10px;font-size:11px}#brand{font-size:14px}#ctx,.meta{font-size:11px}#headRight{gap:5px}.live-quality{font-size:10px;padding:3px 6px}#bottomBar{padding:10px 12px}#bottomBar .btn{font-size:10px;padding:7px 10px;gap:5px}#bottomLeft,#bottomRight{gap:7px}.roundCtrl.big{width:64px;height:64px}}
 </style>
 </head>
 <body>
@@ -176,9 +180,6 @@ body:not(.is-mobile) .vslider{display:none}
       <span id="ctx"></span>
       <div id="headRight"></div>
     </header>
-
-    <div id="sliderLeft" class="vslider"></div>
-    <div id="sliderRight" class="vslider"></div>
 
     <div id="centerZone"></div>
 
@@ -231,26 +232,6 @@ const NATIVE=window.VitraPlayback||null;
 /* Modo atual — mude aqui ou chame PrimeOnPlayer.load('movie') */
 let MODE = "live";
 
-/* ------------------- 2. DETECÇÃO DE DISPOSITIVO (mobile) ---------------- */
-/* Brilho/Volume laterais aparecem SOMENTE no celular. TV/Box/Fire Stick nunca. */
-const IS_TV = /AFT|Android ?TV|BRAVIA|SMART-?TV|Tizen|Web0S|webOS|HbbTV|Vizio|GoogleTV/i.test(navigator.userAgent);
-const IS_MOBILE = !IS_TV
-  && (navigator.maxTouchPoints > 0 || "ontouchstart" in window)
-  && (window.matchMedia("(pointer:coarse)").matches)
-  && Math.min(screen.width, screen.height) <= 900;   // exclui tablets grandes de sofá? ajustável
-function applyDeviceClass(){ document.body.classList.toggle("is-mobile", IS_MOBILE); }
-
-/* ------------------ 3. PONTE NATIVA OPCIONAL (Android) ------------------ /*
-/* No Android WebView, injete:
-   window.AndroidBridge = {
-     setBrightness(v){ ... },        // 0..1 — brilho real da tela
-     getBrightness(){ return 0.7; },
-     setVolume(v){ ... },            // 0..1 — volume do stream/sistema
-     getVolume(){ return 0.8; }
-   };
-   Se existir, usamos a ponte; senão: brilho = overlay CSS, volume = video.volume. */
-const BRIDGE = NATIVE || window.AndroidBridge || null;
-
 /* --------------------------- 4. UTILITÁRIOS ----------------------------- */
 const $ = id => document.getElementById(id);
 const fmt = s => { s=Math.max(0,Math.floor(s));
@@ -280,43 +261,6 @@ const ICONS = {
   down:  svg('<path d="M6 9l6 6 6-6"/>'),
   eps:   svg('<path d="M4 6h16M4 12h16M4 18h16M9 4v4"/>')
 };
-
-/* ------------------- 5. BRILHO / VOLUME (laterais mobile) --------------- */
-function buildSlider(host, icon, label, getV, setV){
-  host.innerHTML =
-    '<div class="vs-icon">'+ICONS[icon]+'</div>'+
-    '<div class="vs-label">'+label+'</div>'+
-    '<div class="vs-track focusable" tabindex="-1" role="slider"><div class="vs-fill"></div>'+
-    '<div class="vs-pct"></div></div>';
-  const track=host.querySelector(".vs-track"), fill=host.querySelector(".vs-fill"),
-        pct=host.querySelector(".vs-pct");
-  function paint(v){ fill.style.height=(v*100)+"%"; pct.style.top=((1-v)*100)+"%"; pct.textContent=Math.round(v*100)+"%"; }
-  function apply(nv, quiet){ v=Math.min(1,Math.max(0,nv)); paint(v); setV(v);
-    if(!quiet) toast(label+": "+Math.round(v*100)+"%"); }
-  let v=getV(); paint(v);
-  let dragging=false;
-  const fromEvt=e=>{ const r=track.getBoundingClientRect();
-    return 1-((e.touches?e.touches[0].clientY:e.clientY)-r.top)/r.height; };
-  track.addEventListener("pointerdown",e=>{dragging=true;apply(fromEvt(e));track.setPointerCapture(e.pointerId);});
-  track.addEventListener("pointermove",e=>{ if(dragging) apply(fromEvt(e), true); });
-  track.addEventListener("pointerup",()=>dragging=false);
-  track.addEventListener("wheel",e=>{e.preventDefault();apply(v+(e.deltaY<0?.05:-.05));},{passive:false});
-  /* D-pad: setas ↑/↓ quando a barra está em foco */
-  track.addEventListener("keydown",e=>{
-    if(e.key==="ArrowUp"){apply(v+.05);e.preventDefault();e.stopPropagation();}
-    if(e.key==="ArrowDown"){apply(v-.05);e.preventDefault();e.stopPropagation();}
-  });
-  return { get:()=>v, set:(nv,quiet)=>{v=nv;apply(nv,quiet);} };
-}
-let sliderBrightness, sliderVolume;
-function initSliders(){
-  sliderBrightness = buildSlider($("sliderLeft"),"sun","BRILHO",
-    ()=> BRIDGE?BRIDGE.getBrightness():parseFloat($("dim").style.opacity||0),
-    v => BRIDGE ? BRIDGE.setBrightness(v) : $("dim").style.opacity = String((1-v)*0.85));
-  sliderVolume = buildSlider($("sliderRight"),"vol","VOLUME",
-    ()=> BRIDGE?BRIDGE.getVolume():vid.volume,
-    v => BRIDGE ? BRIDGE.setVolume(v) : vid.volume = v);
-}
 
 /* ---------------------- 6. MENU POPUP GENÉRICO -------------------------- */
 let menuOpen=false, menuReturnFocus=null;
@@ -348,14 +292,14 @@ function buildHead(m){
   const right=$("headRight"); right.innerHTML="";
   if(m==="live"){
     $("ctx").textContent = MOCK.live.channel+" | "+MOCK.live.program;
-    right.innerHTML='<span class="meta">'+MOCK.live.quality+' • LIVE • <span id="clock">'+MOCK.live.clock+'</span></span>';
+    right.innerHTML='<span id="live-quality" class="live-quality" hidden></span><span class="meta">• AO VIVO • <span id="clock"></span></span>';
+    updateClock(); updateQuality();
   }else if(m==="movie"){
     $("ctx").textContent="• "+MOCK.movie.title;
     right.innerHTML='<button class="iconBtn focusable" tabindex="-1" aria-label="Configurações">'+ICONS.gear+'</button>';
   }else{
     $("ctx").textContent = "| "+MOCK.series.title+" • "+MOCK.series.ep;
     right.innerHTML =
-      '<button class="iconBtn focusable" tabindex="-1" aria-label="Volume">'+ICONS.vol+'</button>'+
       '<button class="iconBtn focusable" tabindex="-1" aria-label="Informações">'+ICONS.info+'</button>'+
       '<button class="iconBtn focusable" tabindex="-1" aria-label="Transmitir">'+ICONS.cast+'</button>';
   }
@@ -496,10 +440,10 @@ function togglePlay(){
 function seekBy(s){ if(MODE==="live"){toast("Ao vivo — não é possível voltar");return;}
   state.cur=Math.max(0,(state.cur||0)+s); state.paint(state.cur); vid.currentTime=state.cur; }
 
-/* Relógio do modo live (mock) */
-setInterval(()=>{ const c=$("clock"); if(!c)return;
-  const d=new Date(); c.textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-},1000);
+/* Relógio e resolução reais do canal. */
+function updateClock(){const c=$("clock");if(!c)return;const d=new Date();c.textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function updateQuality(){const badge=$("live-quality");if(!badge)return;const height=Number(playbackSnapshot.videoHeight)||0;badge.hidden=height<=0;badge.textContent=height>0?height+"p":""}
+setInterval(updateClock,1000);
 
 /* ------------------- 12. AUTO-OCULTAR CONTROLES ------------------------- */
 let hideT;
@@ -556,7 +500,7 @@ document.addEventListener("keydown",e=>{
     e.preventDefault(); return;
   }
   switch(e.key){
-    case "ArrowLeft": if(!(document.activeElement&&document.activeElement.classList.contains("vs-track")&&document.activeElement.closest("#sliderLeft"))) moveFocus("left"); e.preventDefault(); break;
+    case "ArrowLeft": moveFocus("left"); e.preventDefault(); break;
     case "ArrowRight": moveFocus("right"); e.preventDefault(); break;
     case "ArrowUp": moveFocus("up"); e.preventDefault(); break;
     case "ArrowDown": moveFocus("down"); e.preventDefault(); break;
@@ -587,9 +531,7 @@ window.PrimeOnPlayer={
     load(mode,src); },
   setEpg: data=>{ if(data) Object.assign(MOCK.live,data); if(MODE==="live")buildEpg(); },
   api: { play:()=>!vid.paused||vid.play(), pause:()=>vid.pause(),
-         seek:s=>seekBy(s), setRatio:applyRatio,
-         setBrightness:v=>sliderBrightness&&sliderBrightness.set(v),
-         setVolume:v=>sliderVolume&&sliderVolume.set(v) }
+         seek:s=>seekBy(s), setRatio:applyRatio }
 };
 
 /* Adapter: the original shell is driven by the actual video or Media3, never mock data. */
@@ -613,20 +555,22 @@ function VitraPrimeStart(data){
  load(playbackData.mode,playbackData.url);$("mediaFallback").hidden=!!playbackData.url||!!NATIVE;
 }
 window.VitraPrimeStart=VitraPrimeStart;
+window.VitraPrimeUpdateContext=data=>{if(MODE!=="live"||!data)return;playbackData=Object.assign(playbackData,data);MOCK.live.channel=playbackData.title||'';MOCK.live.program=playbackData.program||'Programação indisponível';MOCK.live.epg=playbackData.epg||[];$("ctx").textContent=MOCK.live.channel+" | "+MOCK.live.program;buildEpg()};
 window.VitraPrimeBack=()=>{if(menuOpen)closeMenu();else closePlayer()};
 $("backBtn").addEventListener('click',closePlayer);
+$("epgUp").innerHTML=ICONS.up;$("epgDown").innerHTML=ICONS.down;
 $("epgUp").addEventListener('click',()=>$("epgRows").scrollBy(0,-100));
 $("epgDown").addEventListener('click',()=>$("epgRows").scrollBy(0,100));
 element.addEventListener('error',()=>toast('Não foi possível reproduzir o vídeo.'));
 element.addEventListener('playing',()=>$("mediaFallback").hidden=true);
 setInterval(()=>{
  if(NATIVE){try{playbackSnapshot=JSON.parse(NATIVE.snapshot())}catch(e){return}}
- else playbackSnapshot={paused:element.paused,current:element.currentTime||0,duration:Number.isFinite(element.duration)?element.duration:0,volume:element.volume};
+ else playbackSnapshot={paused:element.paused,current:element.currentTime||0,duration:Number.isFinite(element.duration)?element.duration:0,videoHeight:element.videoHeight||0};
  state.cur=playbackSnapshot.current||0;if(state.setDuration)state.setDuration(playbackSnapshot.duration||0);state.paint(state.cur);
- $("ui").classList.toggle('is-paused',!!playbackSnapshot.paused);
+ $("ui").classList.toggle('is-paused',!!playbackSnapshot.paused);updateQuality();
 },500);
 if(NATIVE){const style=document.createElement('style');style.textContent='html,body,#app,#mediaWrap,#mediaBox{background:transparent!important}#video,#mediaFallback{display:none!important}';document.head.appendChild(style)}
-applyDeviceClass();initSliders();
+
 window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.type==='vitra-player-start')VitraPrimeStart(e.data.data)});
 })();
 </script>

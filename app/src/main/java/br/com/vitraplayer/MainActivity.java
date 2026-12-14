@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -90,7 +91,10 @@ public final class MainActivity extends Activity {
         try { JSONObject data = new JSONObject(); data.put("paused", !player.isPlaying());
             data.put("current", Math.max(0,player.getCurrentPosition())/1000.0);
             long duration=player.getDuration(); data.put("duration",duration>0?duration/1000.0:0);
-            data.put("volume", getSystemVolume()); playerSnapshot=data.toString();
+            data.put("volume", getSystemVolume());
+            Format format = player.getVideoFormat();
+            int height = format != null && format.height > 0 ? format.height : player.getVideoSize().height;
+            data.put("videoHeight", Math.max(0, height)); playerSnapshot=data.toString();
         } catch (Exception ignored) {} main.postDelayed(this, 500);
     }};
     private static final class NativeItem {
@@ -109,6 +113,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         // Draw the background behind transparent system bars while keeping controls inside safe insets.
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
@@ -152,7 +157,18 @@ public final class MainActivity extends Activity {
         float density = getResources().getDisplayMetrics().density;
         safeLeft = Math.round(left / density); safeTop = Math.round(top / density);
         safeRight = Math.round(right / density); safeBottom = Math.round(bottom / density);
+        updatePlayerOverlayInsets();
         sendSafeInsets();
+    }
+
+    private void updatePlayerOverlayInsets() {
+        if (playerOverlay == null) return;
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) playerOverlay.getLayoutParams();
+        if (params == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        params.setMargins(Math.round(safeLeft*density), Math.round(safeTop*density),
+                Math.round(safeRight*density), Math.round(safeBottom*density));
+        playerOverlay.setLayoutParams(params);
     }
 
     private void sendSafeInsets() {
@@ -276,7 +292,16 @@ public final class MainActivity extends Activity {
     private final class PlayerBridge {
         @JavascriptInterface
         public void setPlayerContext(String json) {
-            try { new JSONObject(json); playerContext=json.length()<100000 ? json : "{}"; } catch (Exception ignored) {}
+            try {
+                JSONObject context = new JSONObject(json);
+                if (json.length() >= 100000) return;
+                playerContext=json;
+                runOnUiThread(() -> {
+                    if (playerOverlay == null || nativeIndex < 0 || nativeIndex >= nativeItems.size()) return;
+                    if (!nativeItems.get(nativeIndex).ref.equals(context.optString("channelId"))) return;
+                    playerOverlay.evaluateJavascript("if(window.VitraPrimeUpdateContext)window.VitraPrimeUpdateContext(" + context.toString() + ")", null);
+                });
+            } catch (Exception ignored) {}
         }
         @JavascriptInterface
         public void play(String address, String title) {
@@ -640,6 +665,7 @@ public final class MainActivity extends Activity {
 
     private void closeNativePlayer() {
         nativeItems.clear(); nativeIndex=-1; nativeKind="";
+        playerSnapshot="{\"paused\":true,\"current\":0,\"duration\":0,\"videoHeight\":0}";
         main.removeCallbacks(snapshotTick);
         if (playerOverlay != null) { playerOverlay.stopLoading(); playerOverlay.removeJavascriptInterface("VitraPlayback"); if(nativePlayerLayer!=null)nativePlayerLayer.removeView(playerOverlay); playerOverlay.destroy(); playerOverlay=null; }
         playerView=null;
