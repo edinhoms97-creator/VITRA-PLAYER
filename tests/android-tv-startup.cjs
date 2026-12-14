@@ -27,4 +27,4 @@ async function inspect(expr){
   console.log('Android TV',w,h,JSON.stringify(data));
  }
  adb('shell','wm','size','reset');adb('shell','wm','density','reset');adb('shell','settings','delete','system','font_scale');
-})().catch(e=>{console.error(e);process.exitCode=1});
+})().catch(e=>{console.error(e);console.log('::error::Android TV: '+String(e.message).replace(/\r?\n/g,' '));process.exitCode=1});
