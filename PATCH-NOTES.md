@@ -22,6 +22,14 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 | `apk_work/verify_patch.py` | Rodada 1 acceptance checker |
 | `apk_work/verify_round2.py` | Rodada 2 acceptance checker + signature comparison |
 
+## Download (Dropbox, link direto)
+
+`https://www.dropbox.com/scl/fi/b7yn42drtco3yrrpij4tr/VITRA-Player-3.0.4-corrigido-v2.apk?rlkey=o977et8ogcr10d39yffn6dup8&dl=1`
+
+Public, viewer, download enabled, no expiry. 6,941,440 bytes,
+SHA-256 `9580f3efd1a37e6dbd7c2bfcb77928d355ac16c4142934a9c4b88062480ed737`,
+Dropbox content hash `282fff267c2cb976f641badc1ce7314f58987079f33de34077abf2ce15594528`.
+
 ## Installation — update without uninstalling
 
 The release is signed with **exactly the same key/certificate** as the previous
