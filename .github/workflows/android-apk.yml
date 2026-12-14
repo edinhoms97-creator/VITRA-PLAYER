@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace > build.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 65 build.log); exit 1; }
+          ./gradlew assembleDebug --stacktrace > build.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < <(grep -E -i -m 25 "error|failed|what went wrong|could not|caused by" build.log; tail -n 20 build.log); exit 1; }
       - name: Verificar APK
         run: |
           python3 scripts/verify_project.py --apk app/build/outputs/apk/debug/app-debug.apk
@@ -66,4 +66,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f downloads/VITRA-Player-debug.apk
           git commit -m "Add verified VITRA Player debug APK"
+          git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin HEAD:"$GITHUB_REF_NAME"
