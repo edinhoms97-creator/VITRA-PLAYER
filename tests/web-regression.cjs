@@ -51,6 +51,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert(manifest.includes('android:screenOrientation="sensorLandscape"'));
   assert(activity.includes('setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)'));
   assert.equal(screen(), 's-login');
+  await delay(950); assert(d.querySelector('#launch-splash').hidden, 'splash deve encerrar após a inicialização');
   assert(d.documentElement.style.getPropertyValue('--app-bg').includes('data:image/jpeg;base64,'), 'fundo não está na camada de viewport');
   assert(/#viewport\{[^}]*background-size:cover/.test(html), 'fundo não cobre a janela');
   const input = d.querySelector('#host'); input.value = 'http://example.test'; input.focus();

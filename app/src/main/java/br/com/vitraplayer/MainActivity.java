@@ -34,6 +34,7 @@ import android.media.AudioManager;
 import java.util.concurrent.TimeUnit;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ImageView;
 import android.widget.Toast;
 
 import androidx.annotation.OptIn;
@@ -84,6 +85,7 @@ public final class MainActivity extends Activity {
     private String nativeKind = "";
     private WebView playerOverlay;
     private PlayerView playerView;
+    private String nativeRatio = "contain";
     private volatile String playerSnapshot = "{\"paused\":true,\"current\":0,\"duration\":0,\"volume\":1}";
     private volatile String playerContext = "{}";
     private final Runnable snapshotTick = new Runnable() { public void run() {
@@ -136,6 +138,13 @@ public final class MainActivity extends Activity {
         });
         setContentView(root);
         configureWebView();
+        // Cover the WebView's initial white/black frame with the supplied launch artwork.
+        ImageView splash = new ImageView(this);
+        splash.setImageResource(br.com.vitraplayer.R.drawable.vitra_splash);
+        splash.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        splash.setContentDescription("VITRA-PLAYER");
+        root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
+        splash.postDelayed(() -> { if (root != null) root.removeView(splash); }, 1100);
     }
 
     private void updateSafeInsets(WindowInsets insets) {
@@ -557,6 +566,9 @@ public final class MainActivity extends Activity {
         player.setHandleAudioBecomingNoisy(true);
         playerView.setPlayer(player);
         nativePlayerLayer.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
+        nativePlayerLayer.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, oright, ob) -> {
+            if ("43".equals(nativeRatio) && (r-l!=oright-ol || b-t!=ob-ot)) applyNativeRatio("43");
+        });
         playerOverlay = new WebView(this);
         playerOverlay.setBackgroundColor(Color.TRANSPARENT);
         playerOverlay.getSettings().setJavaScriptEnabled(true);
@@ -641,6 +653,23 @@ public final class MainActivity extends Activity {
         }
         return result.toString();
     }
+    private void applyNativeRatio(String value) {
+        if (playerView == null || nativePlayerLayer == null) return;
+        nativeRatio=value;
+        FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);
+        if ("43".equals(value)) {
+            int width=nativePlayerLayer.getWidth(), height=nativePlayerLayer.getHeight();
+            if (width>0 && height>0) {
+                params.width=Math.min(width, Math.round(height*4f/3f));
+                params.height=Math.min(height, Math.round(params.width*3f/4f));
+            }
+        }
+        playerView.setLayoutParams(params);
+        playerView.setResizeMode("cover".equals(value)?androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM:
+                "fill".equals(value)?androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL:
+                androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
+    }
+
     private final class PrimePlaybackBridge {
         @JavascriptInterface public String snapshot(){return playerSnapshot;}
         @JavascriptInterface public void close(){runOnUiThread(()->closeNativePlayer());}
@@ -649,7 +678,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void seek(double seconds){if(Double.isNaN(seconds)||Double.isInfinite(seconds))return;runOnUiThread(()->{if(player!=null)player.seekTo((long)(Math.max(0,seconds)*1000));});}
         @JavascriptInterface public void speed(double speed){if(speed<.25||speed>3)return;runOnUiThread(()->{if(player!=null)player.setPlaybackSpeed((float)speed);});}
         @JavascriptInterface public void selectItem(int index){runOnUiThread(()->selectNativeItem(index));}
-        @JavascriptInterface public void ratio(String value){runOnUiThread(()->{if(playerView!=null)playerView.setResizeMode("cover".equals(value)?androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM:"fill".equals(value)?androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL:androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);});}
+        @JavascriptInterface public void ratio(String value){runOnUiThread(()->applyNativeRatio(value));}
         @JavascriptInterface public double getVolume(){return getSystemVolume();}
         @JavascriptInterface public void setVolume(double value){AudioManager a=(AudioManager)getSystemService(AUDIO_SERVICE);if(a!=null)a.setStreamVolume(AudioManager.STREAM_MUSIC,(int)(Math.max(0,Math.min(1,value))*a.getStreamMaxVolume(AudioManager.STREAM_MUSIC)),0);}
         @JavascriptInterface public double getBrightness(){float v=getWindow().getAttributes().screenBrightness;return v<0?0.7:v;}
@@ -668,7 +697,7 @@ public final class MainActivity extends Activity {
         playerSnapshot="{\"paused\":true,\"current\":0,\"duration\":0,\"videoHeight\":0}";
         main.removeCallbacks(snapshotTick);
         if (playerOverlay != null) { playerOverlay.stopLoading(); playerOverlay.removeJavascriptInterface("VitraPlayback"); if(nativePlayerLayer!=null)nativePlayerLayer.removeView(playerOverlay); playerOverlay.destroy(); playerOverlay=null; }
-        playerView=null;
+        playerView=null; nativeRatio="contain";
         if (player != null) {
             player.release();
             player = null;

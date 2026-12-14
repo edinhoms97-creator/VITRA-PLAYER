@@ -40,6 +40,13 @@ def main():
     player_match = re.search(rb"const primePage='([A-Za-z0-9+/=]+)'", content)
     if not player_asset.is_file() or not player_match or base64.b64decode(player_match.group(1)) != player_asset.read_bytes():
         fail('player incorporado ao HTML difere do player Android')
+    splash_asset = ROOT / 'app/src/main/res/drawable-nodpi/vitra_splash.jpg'
+    splash_match = re.search(rb'id="launch-splash"[^>]*><img src="data:image/jpeg;base64,([A-Za-z0-9+/=]+)"', content)
+    if not splash_asset.is_file() or not splash_match or base64.b64decode(splash_match.group(1)) != splash_asset.read_bytes():
+        fail('a imagem de splash incorporada difere do recurso Android')
+    for name in ('vitra_icon.png', 'vitra_tv_banner.png'):
+        if not (ROOT / 'app/src/main/res/drawable-nodpi' / name).is_file():
+            fail(f'recurso visual ausente: {name}')
     wrapper = ROOT / 'gradle/wrapper/gradle-wrapper.jar'
     if not wrapper.is_file() or not zipfile.is_zipfile(wrapper):
         fail('Gradle Wrapper JAR ausente ou invalido')
@@ -49,6 +56,8 @@ def main():
             with zipfile.ZipFile(args.apk) as apk:
                 packaged = apk.read('assets/index.html')
                 packaged_player = apk.read('assets/primeon-player.html')
+                for name in ('vitra_icon.png', 'vitra_tv_banner.png', 'vitra_splash.jpg'):
+                    apk.read('res/drawable-nodpi-v4/' + name)
         except (OSError, KeyError, zipfile.BadZipFile) as exc:
             fail(f'APK inválido ou sem assets/index.html: {exc}')
         if packaged != content:

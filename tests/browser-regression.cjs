@@ -58,6 +58,16 @@ let browser;
   const head=await prime.locator('#header').evaluate(el=>({width:el.getBoundingClientRect().width,parent:el.parentElement.getBoundingClientRect().width}));assert(Math.abs(head.width-head.parent)<1);
   const pauseSize=await prime.locator('#btnPause').evaluate(el=>el.getBoundingClientRect().width);assert(pauseSize<100);
   const epgButton=prime.locator('#bottomLeft button').filter({hasText:'EPG'});assert(await prime.locator('#epgPanel').isVisible());await epgButton.click();assert(!(await prime.locator('#epgPanel').isVisible()));await epgButton.click();assert(await prime.locator('#epgPanel').isVisible());
+  await page.locator('#player iframe').evaluate(frame=>frame.contentWindow.VitraPrimeStart({mode:'live',title:'Canal',program:'Programa',epg:Array.from({length:20},(_,i)=>({ini:'08:00',fim:'09:00',nome:'Programa '+i}))}));
+  for(const viewport of [{width:1600,height:720},{width:1280,height:720},{width:780,height:360}]){
+    await page.setViewportSize(viewport);await page.waitForTimeout(150);
+    const box=await page.locator('#player').evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}});
+    assert(Math.abs(box.x)<1&&Math.abs(box.y)<1&&Math.abs(box.w-viewport.width)<1&&Math.abs(box.h-viewport.height)<1,JSON.stringify(box));
+    const rects=await prime.locator('#app').evaluate(el=>{const r=s=>{const x=el.querySelector(s).getBoundingClientRect();return {left:x.left,right:x.right,top:x.top,bottom:x.bottom,width:x.width,height:x.height}};return {app:r('#app'),panel:r('#epgPanel'),header:r('#header')}});
+    assert(rects.panel.width<=rects.app.width*.38+1,'EPG deve ficar compacto');assert(rects.panel.left>=rects.app.width*.60,'EPG deve ficar à direita');
+    assert(rects.panel.top>=rects.header.bottom-1&&rects.panel.bottom<=rects.app.bottom,'EPG não deve invadir cabeçalho ou sair da tela');
+  }
+  await page.setViewportSize({width:1600,height:720});
   await prime.locator('#backBtn').click();
   await page.waitForFunction(()=>!document.querySelector('#player').classList.contains('on'));
   // A remote can reach the season and horizontally scroll to any rendered episode.
