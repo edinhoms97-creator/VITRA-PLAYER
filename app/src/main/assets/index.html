@@ -756,7 +756,7 @@ const ORDER=[['home','Home'],['tv','TV'],['epg','EPG'],['movies','Filmes'],['mde
 
 /* ============ navigation core ============ */
 const stage=$('#stage');
-const cur=()=>document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.k?document.activeElement:null;
+const cur=()=>document.activeElement?.hasAttribute('data-f')?document.activeElement:null;
 const curKey=()=>{const c=cur();return c?c.dataset.k:null};
 const scr=()=>$('#s-'+state.screen);
 function focusables(){return $$('[data-f]',scr()).filter(e=>e.offsetWidth>0&&e.offsetHeight>0)}
