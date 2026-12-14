@@ -868,8 +868,8 @@ stage.addEventListener('input',e=>{const t=e.target,id=t.id;
 
 /* keyboard / d-pad */
 function activateTextEntry(el){
- // WebView can keep the previous read-only input connection until the field is refocused.
- if(el.readOnly){el.blur();el.readOnly=false;try{el.focus({preventScroll:true})}catch(e){el.focus()}}
+ // Make the already-focused field editable without moving native WebView focus.
+ el.readOnly=false;
  try{window.VitraAndroid?.openKeyboard?.()}catch(e){}
 }
 // Android TV WebViews can perform native focus traversal before a simulated Enter

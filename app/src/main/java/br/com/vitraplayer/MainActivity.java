@@ -372,7 +372,6 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void openKeyboard() {
             runOnUiThread(() -> {
                 if (webView == null) return;
-                webView.requestFocus();
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (imm != null) { imm.restartInput(webView); imm.showSoftInput(webView, InputMethodManager.SHOW_IMPLICIT); }
             });
