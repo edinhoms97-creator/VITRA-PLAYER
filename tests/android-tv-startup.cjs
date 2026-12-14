@@ -29,7 +29,7 @@ async function inspect(expr){
   assert.equal(info.action,'connect',`DPAD_DOWN: ${JSON.stringify(info)}`);
   adb('shell','input','keyevent','DPAD_UP');await wait(400);adb('shell','input','keyevent','DPAD_CENTER');await wait(1200);
   execFileSync('adb',['exec-out','screencap','-p'],{stdio:['ignore',fs.openSync(`artifacts/android-tv/${w}-teclado-por-ok.png`,'w'),'inherit']});
-  adb('shell','input','text','abc');await wait(400);assert.equal(await inspect(`document.querySelector('#password').value`),'abc','teclado deve aceitar texto');
+  adb('shell','input','text','abc');await wait(400);let textInfo=await inspect(`({value:document.querySelector('#password').value,readOnly:document.querySelector('#password').readOnly,focused:document.activeElement.id})`);assert.equal(textInfo.value,'abc','teclado deve aceitar texto: '+JSON.stringify(textInfo));
   adb('shell','input','keyevent','BACK');await wait(500);
 
   console.log('Android TV',w,h,JSON.stringify(data));
