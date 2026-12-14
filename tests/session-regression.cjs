@@ -24,14 +24,16 @@ function open(seed,{failure=false,hang=false}={}){
  let t=open({accounts:[account],activeAccount:active});await wait(250);
  assert.equal(t.d.querySelector('.screen.on').id,'s-home','reabrir deve autenticar e abrir Home');
  assert.equal(t.w.eval('app.mode'),'xtream');assert.equal(t.w.eval('app.session.user'),'conta');
+ assert.equal(t.d.querySelector('#topbar .st b').textContent,'CONECTADO');assert(t.d.querySelector('#topbar .st').classList.contains('status-connected'));
  await wait(750);assert(t.d.querySelector('#launch-splash').hidden,'splash deve desaparecer');
  t.w.go('settings');const logout=t.d.querySelector('[data-a=disconnect]');assert(logout);logout.click();
  assert.equal(t.d.querySelector('.screen.on').id,'s-login');assert.equal(JSON.parse(t.w.localStorage.getItem('vitra.activeAccount')).isLoggedIn,false);
+ assert.equal(t.d.querySelector('#topbar .st b').textContent,'OFFLINE');assert(t.d.querySelector('#topbar .st').classList.contains('status-offline'));
  assert.equal(JSON.parse(t.w.localStorage.getItem('vitra.accounts')).length,1,'listas salvas não devem ser apagadas');
  const loggedOut=JSON.parse(t.w.localStorage.getItem('vitra.activeAccount'));t.dom.window.close();
  t=open({accounts:[account],activeAccount:loggedOut});await wait(250);assert.equal(t.calls(),0,'logout não deve reconectar');assert.equal(t.d.querySelector('.screen.on').id,'s-login');t.dom.window.close();
  t=open({accounts:[account],activeAccount:active},{failure:true});await wait(250);
- assert.equal(t.d.querySelector('.screen.on').id,'s-login');assert.equal(JSON.parse(t.w.localStorage.getItem('vitra.activeAccount')).isLoggedIn,true,'erro de rede não deve apagar sessão');assert(t.d.querySelector('#login-status').textContent.includes('Falha'));
+ assert.equal(t.d.querySelector('.screen.on').id,'s-login');assert.equal(t.d.querySelector('#topbar .st b').textContent,'OFFLINE');assert.equal(JSON.parse(t.w.localStorage.getItem('vitra.activeAccount')).isLoggedIn,true,'erro de rede não deve apagar sessão');assert(t.d.querySelector('#login-status').textContent.includes('Falha'));
  assert(t.d.querySelector('[data-a=disconnect]'),'usuário pode desconectar após falha');t.dom.window.close();
  t=open({accounts:[account]});await wait(250);assert.equal(t.d.querySelector('.screen.on').id,'s-home','migração deve restaurar a conta mais recente');assert.equal(JSON.parse(t.w.localStorage.getItem('vitra.activeAccount')).isLoggedIn,true);t.dom.window.close();
  t=open({accounts:[account],activeAccount:active},{hang:true});await wait(50);assert(!t.d.querySelector('#cancel-restore').hidden);
