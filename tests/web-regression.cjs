@@ -15,6 +15,8 @@ const dom = new JSDOM(html, {
     Object.defineProperty(w, 'innerHeight', { configurable: true, get: () => height });
     Object.defineProperty(w.HTMLElement.prototype, 'offsetWidth', { get: () => 100 });
     Object.defineProperty(w.HTMLElement.prototype, 'offsetHeight', { get: () => 100 });
+    w.HTMLMediaElement.prototype.pause = () => {};
+    w.HTMLMediaElement.prototype.load = () => {};
     w.CSS = { escape: s => s.replace(/"/g, '\\"') };
     w.fetch = (url, options = {}) => {
       const action = new URL(url).searchParams.get('action');
@@ -60,11 +62,30 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.equal(screen(), 's-home', 'login simulado falhou');
   const recent = d.querySelector('.rc'), hero = d.querySelector('#hero');
   assert(recent && hero && recent.parentElement.style.left === '28px', 'canais precisam permanecer à esquerda');
+  const shell = () => d.querySelector('.screen.on > .shared-panel');
+  const reference = shell().getAttribute('style');
+  for (const section of ['movies', 'series', 'watch', 'settings', 'tv']) {
+    w.go(section);
+    assert(shell(), `${section}: painel compartilhado ausente`);
+    assert.equal(shell().getAttribute('style'), reference, `${section}: geometria diferente da Home`);
+    assert.equal(d.querySelectorAll('.screen.on .navpill .tb').length, 6);
+    assert.equal(d.querySelectorAll('.screen.on > .shared-dock .di').length, 6);
+  }
+  w.go('movies'); click('#mgrid .watch-heart');
+  w.go('watch'); assert.equal(d.querySelectorAll('#wgrid .wcard').length, 1, 'coração deve adicionar filme');
+  click('#wgrid .watch-heart'); assert.equal(d.querySelectorAll('#wgrid .wcard').length, 0, 'coração deve remover item');
+  w.go('home');
+  const search = d.querySelector('#q-home'); search.value = 'Filme 1';
+  search.dispatchEvent(new w.KeyboardEvent('keydown', { key:'Enter', bubbles:true }));
+  assert(d.querySelector('.global-results [data-a=movie]'), 'busca global deve localizar filmes');
+  click('#s-home .navpill [data-v=home]');
   click('#s-home [data-v=tv]');
   assert.equal(d.querySelectorAll('#tvgrid .tvc').length, 50, 'TV deve renderizar em lotes');
   click('#tvgrid [data-a=more]'); assert.equal(d.querySelectorAll('#tvgrid .tvc').length, 100);
   click('#tvgrid .fav-button'); click('#tvpills [data-v=Favoritos]');
+  assert.equal(d.querySelectorAll('#tvpills .pl').length, 1, 'favoritos devem ter apenas um filtro');
   assert.equal(d.querySelectorAll('#tvgrid .tvc').length, 1, 'favoritos devem conter apenas canais selecionados');
+  click('#tvgrid .tvc'); assert.equal(screen(), 's-epg'); assert.equal(shell().getAttribute('style'), reference); w.vitraNativeBack();
   click('#topbar [data-v=settings]'); w.vitraNativeBack(); assert.equal(screen(), 's-tv');
   w.go('series'); assert.equal(d.querySelectorAll('#sgrid .scard').length, 50, 'séries devem renderizar em lotes');
   click('#sgrid .scard'); await delay(20);

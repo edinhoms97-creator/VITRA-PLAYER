@@ -332,6 +332,18 @@ html,body{width:100%;height:100%;min-height:100%;background:#090909}
 #s-epg #elist{width:calc(50% + 7px)!important}
 #s-epg #eright>.mini,#s-epg #eright>.sch{left:auto!important;right:22px!important;width:calc(50% - 51px)!important}
 #s-epg>.dock{right:calc(28px - var(--extra-horizontal,0px))!important}
+
+/* The Home panel and dock are the single geometric reference for every section. */
+#s-home>.shared-panel,#s-tv>.shared-panel,#s-movies>.shared-panel,#s-series>.shared-panel,#s-watch>.shared-panel,#s-settings>.shared-panel,#s-epg>.shared-panel{left:calc(70px - var(--extra-horizontal,0px))!important;top:76px!important;width:calc(1172px + var(--extra-horizontal,0px) + var(--extra-horizontal,0px))!important;height:620px!important}
+#s-home>.shared-dock,#s-tv>.shared-dock,#s-movies>.shared-dock,#s-series>.shared-dock,#s-watch>.shared-dock,#s-settings>.shared-dock,#s-epg>.shared-dock{right:calc(56px - var(--extra-horizontal,0px))!important;top:226px!important;width:64px!important;height:364px!important}
+#s-series::before{display:none}
+.shared-panel .navpill{z-index:2}.shared-body{position:absolute;left:28px;right:28px;top:100px;bottom:22px;overflow:hidden}
+.shared-pills{left:0;right:0;top:0;height:64px}.pill-row{display:flex;align-items:center;gap:10px;padding:8px;min-width:max-content}.pill-row .pl{height:42px!important;font-size:16px!important;padding:0 20px!important}
+.shared-grid-scroll{left:0;right:0;top:68px;bottom:0}.six-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;padding:8px;align-items:start}.six-grid .empty{grid-column:1/-1}
+.six-grid .tvc{width:100%;height:auto;aspect-ratio:16/10;min-width:0;overflow:hidden}.six-grid .tvc .lgb{left:8px;top:12px;width:39%;height:37%;--lf:10px}.six-grid .tvc .tx{left:8px;right:8px;top:51%;overflow:hidden}.six-grid .tvc .tx b{font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis}.six-grid .tvc .tx small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.six-grid .tvc .badge{position:absolute;right:0;bottom:100%;font-size:10px}.six-grid .tvc .pbar{left:8px;right:8px;bottom:6px}.six-grid .fav-button{position:absolute;z-index:2;right:7px;top:6px;color:#fff;background:rgba(0,0,0,.55);border:0;border-radius:50%;width:30px;height:30px;font-size:23px;line-height:30px}
+.six-grid .poster-card{position:relative;width:100%;height:auto;aspect-ratio:2/3;overflow:hidden;border-radius:12px;min-width:0;background:#151515;border:1px solid #ffffff40}.poster-card .poster-caption{position:absolute;z-index:1;bottom:0;left:0;right:0;padding:30px 8px 8px;background:linear-gradient(transparent,#000e);min-width:0}.poster-caption b,.poster-caption small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.poster-caption b{font-size:14px}.poster-caption small{font-size:12px;color:#ccc;margin-top:3px}.watch-heart{position:absolute;right:6px;top:6px;z-index:3;width:32px;height:32px;border:0;border-radius:50%;background:#0009;color:white;font-size:23px;line-height:32px;cursor:pointer}
+.shared-settings{left:0;right:0;top:0;bottom:0;padding:8px}.shared-settings .settings-grid{position:static}.shared-body.epg-body h3{height:42px;font-size:20px;padding:8px}.epg-content{position:absolute;left:0;right:0;top:44px;bottom:0}#s-epg #elist.epg-channels{left:0;top:0;bottom:0;width:50%!important}.epg-right{position:absolute;left:51%;right:0;top:0;bottom:0}#s-epg #eright.epg-right>.mini,#s-epg #eright.epg-right>.sch{left:0!important;right:0!important;width:100%!important}.epg-right>.mini{top:0!important;height:150px!important}.epg-right>.sch{top:162px!important;height:auto!important;bottom:0}.epg-channels .erow{height:70px}.login-connect{display:block;width:100%;margin-left:0;margin-right:0}
+.global-results{left:0;right:0;top:40px;bottom:0}.search-result{min-height:80px;padding:15px;border-radius:12px;background:#ffffff16}.search-result small,.search-result b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.search-result small{color:#bbb;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -823,7 +835,7 @@ document.addEventListener('keydown',e=>{const k=e.key,tg=e.target,inp=tg.tagName
   if(inp&&(k==='ArrowLeft'||k==='ArrowRight')){const s=tg.selectionStart,en=tg.selectionEnd;if((k==='ArrowLeft'&&s>0)||(k==='ArrowRight'&&en<tg.value.length))return}
   e.preventDefault();move(k.slice(5).toLowerCase());return}
  if(k==='Enter'){
-  if(inp){if(tg.type==='file'){tg.click();e.preventDefault();return}e.preventDefault();if(tg.id==='q-home'){state.tvQ=tg.value;go('tv')}return}
+  if(inp){if(tg.type==='file'){tg.click();e.preventDefault();return}e.preventDefault();if(tg.id.startsWith('q-')){globalSearch(tg.value)}return}
   const c=cur();if(!c)return;e.preventDefault();
   if(c.classList.contains('wcard')){if(e.repeat){if(!wlHold){wlHold=true;removeWL(c.dataset.id)}}else{wlHold=false;wlPend=true}return}
   if(!e.repeat)c.click();return}
@@ -876,7 +888,7 @@ focusables=()=>{const modal=$('#saved-lists-dialog');return (modal?$$('[data-f]'
 function getName(){return app.mode==='demo'?'Demonstração':app.mode==='xtream'?'Xtream · '+esc(app.session.user):app.mode==='m3u'?'Lista M3U':'Sem playlist'}
 updBar=function(n){const tb=$('#topbar');tb.style.left='70px';tb.style.right='70px';tb.innerHTML=`<div class="st"><i class="dot"></i><b>${app.mode==='offline'?'OFFLINE':app.mode==='demo'?'DEMO':'ONLINE'}</b><span>│ ${n==='login'?'Login Xtream Codes':getName()}</span></div><div class="rt"><div class="bar-action" data-f data-k="bar-refresh" data-a="refresh" title="Atualizar">${ic('refresh',20)}</div><div class="bar-action" data-f data-k="bar-settings" data-a="go" data-v="settings" title="Configurações">${ic('gear',20)}</div><div class="bar-action" data-f data-k="bar-login" data-a="go" data-v="login" title="Sessão">${ic('user',20)}</div><span class="clk">${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></div>`};
 setInterval(()=>{const el=$('#topbar .clk');if(el)el.textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})},15000);
-function loginScreen(){return `<div class="panel glass login-panel" style="left:70px;top:76px;width:1236px;height:660px"><div class="login-left"><h1>LOGIN XTREAM CODES</h1><p>Digite as credenciais da sua lista para entrar</p><div class="login-fields"><label class="login-input"><span>◎</span><input data-f data-k="host" id="host" placeholder="URL do Servidor / Host (ex: http://exemplo.com)" value="${esc(app.session?.host||'')}" autocomplete="url"></label><label class="login-input"><span>${ic('user',29)}</span><input data-f data-k="user" id="user" placeholder="Usuário" value="${esc(app.session?.user||'')}" autocomplete="username"></label><label class="login-input"><span>♙</span><input data-f data-k="password" id="password" type="password" placeholder="Senha" autocomplete="current-password"><button class="eye" data-f data-a="eye" title="Mostrar ou ocultar senha">◉</button></label></div><button class="login-connect" data-f data-init data-k="connect" data-a="connect">▶ &nbsp;CONECTAR</button><div class="login-buttons"><button data-f data-a="saved">▱ &nbsp; LISTAS SALVAS</button><button data-f data-a="clearlogin">♧ &nbsp; LIMPAR</button><button data-f data-a="demo">♙ &nbsp; MODO DEMONSTRAÇÃO</button></div><div id="login-status" aria-live="polite">Listas salvas armazenam suas senhas neste dispositivo.</div></div><div class="login-right"><h2>ACESSO RÁPIDO</h2><p>Conectar via QR Code</p><div class="qr-frame"><img src="${QR_IMAGE}" alt="QR Code fornecido"></div><p class="qr-caption">O QR fornecido abre o WhatsApp. Para entrar, use as credenciais ao lado.</p></div></div>`}
+function loginScreen(){return `<div class="panel glass login-panel" style="left:70px;top:76px;width:1236px;height:660px"><div class="login-left"><h1>LOGIN XTREAM CODES</h1><p>Digite as credenciais da sua lista para entrar</p><div class="login-fields"><label class="login-input"><span>◎</span><input data-f data-k="host" id="host" placeholder="URL do Servidor / Host (ex: http://exemplo.com)" value="${esc(app.session?.host||'')}" autocomplete="url"></label><label class="login-input"><span>${ic('user',29)}</span><input data-f data-k="user" id="user" placeholder="Usuário" value="${esc(app.session?.user||'')}" autocomplete="username"></label><label class="login-input"><span>♙</span><input data-f data-k="password" id="password" type="password" placeholder="Senha" autocomplete="current-password"><button class="eye" data-f data-a="eye" title="Mostrar ou ocultar senha">◉</button></label></div><button class="login-connect" data-f data-init data-k="connect" data-a="connect">CONECTAR</button><div class="login-buttons"><button data-f data-a="saved">▱ &nbsp; LISTAS SALVAS</button><button data-f data-a="clearlogin">♧ &nbsp; LIMPAR</button><button data-f data-a="demo">♙ &nbsp; MODO DEMONSTRAÇÃO</button></div><div id="login-status" aria-live="polite">Listas salvas armazenam suas senhas neste dispositivo.</div></div><div class="login-right"><h2>ACESSO RÁPIDO</h2><p>Conectar via QR Code</p><div class="qr-frame"><img src="${QR_IMAGE}" alt="QR Code fornecido"></div><p class="qr-caption">O QR fornecido abre o WhatsApp. Para entrar, use as credenciais ao lado.</p></div></div>`}
 SCREENS.login=loginScreen;
 function loginStatus(s){let e=$('#login-status');if(e)e.textContent=s;else toast(s)}
 ACT.eye=()=>{const p=$('#password');p.type=p.type==='password'?'text':'password'};
@@ -996,6 +1008,54 @@ stage.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)retu
 window.vitraNativeBack=()=>{const el=document.activeElement;if(isTextEntry(el)){el.blur();const next=focusables().find(x=>x!==el&&!x.closest('.dock')&&x.tagName!=='INPUT');if(next)focusEl(next);return}back()};
 // Pointer dragging on horizontal categories. Clicks are suppressed only after an actual drag.
 let drag=null,dragged=false;stage.addEventListener('pointerdown',e=>{const sc=e.target.closest('.scr.sh');if(!sc||e.pointerType==='touch')return;drag={sc,x:e.clientX,left:sc.scrollLeft};dragged=false});window.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.x)/state.scale;if(Math.abs(dx)>5)dragged=true;if(dragged){drag.sc.scrollLeft=drag.left-dx;e.preventDefault()}});window.addEventListener('pointerup',()=>{drag=null});stage.addEventListener('click',e=>{if(dragged){e.preventDefault();e.stopImmediatePropagation();dragged=false}},true);
+
+/* One persistent visual frame for every app section; the existing Home is the template. */
+const originalHomeScreen=SCREENS.home;
+function sharedShell(view,content){
+ const template=document.createElement('template');template.innerHTML=originalHomeScreen();
+ const root=template.content,panel=root.querySelector('.panel'),dockEl=root.querySelector('.dock');
+ panel.classList.add('shared-panel');dockEl.classList.add('shared-dock');
+ const active=view==='tv'&&state.tvCat==='Favoritos'?'favorites':view==='epg'?'tv':view==='mdetail'?'movies':view==='sdetail'?'series':view;
+ panel.querySelectorAll('.navpill .tb').forEach(el=>el.classList.toggle('on',el.dataset.v===active));
+ const dockActive=active==='series'?'movies':active;
+ dockEl.querySelectorAll('.di').forEach(el=>el.classList.toggle('on',el.dataset.v===dockActive));
+ if(view!=='home'||content){
+  const heading=panel.querySelector('.h3');if(heading)heading.remove();
+  for(const child of Array.from(panel.children)){if(child.classList.contains('abs')&&child.style.top==='140px')child.remove()}
+  const input=panel.querySelector('#q-home');const ids={tv:'q-tv',movies:'q-movies',series:'q-series',watch:'q-watch'};
+  const values={tv:state.tvQ,movies:state.mQ,series:state.sQ,watch:state.wlQ};input.id=ids[view]||'q-home';input.setAttribute('value',esc(view==='home'?globalQuery:(values[view]||'')));
+  panel.insertAdjacentHTML('beforeend',content||'');
+ }
+ return template.innerHTML;
+}
+const watchHeart=(type,index,saved)=>`<button class="watch-heart" data-f data-k="save-${type}-${index}" data-a="watchtoggle" data-kind="${type}" data-v="${index}" aria-label="${saved?'Remover da':'Adicionar à'} Watch List" title="${saved?'Remover da':'Adicionar à'} Watch List">${saved?'♥':'♡'}</button>`;
+function posterMeta(item,type){const y=item.y&&item.y!=='—'?String(item.y):'';const rating=Number(item.r)>0?'★ '+Number(item.r).toFixed(1):'';return [y,rating].filter(Boolean).join(' • ')||type}
+mCard=(m,i)=>{const saved=state.wl.some(w=>w.ty==='FILME'&&w.t===m.t);return `<div class="poster-card mcard" data-f data-k="m-${i}" data-a="movie" data-v="${i}">${artBox(m)}${watchHeart('movie',i,saved)}<div class="poster-caption"><b>${m.t}</b><small>${posterMeta(m,'FILME')}</small></div></div>`};
+sGrid=()=>pageItems(sList(),'series',([item,i])=>{const saved=state.wl.some(w=>w.ty==='SÉRIE'&&w.t===item.t);return `<div class="poster-card scard" data-f data-k="s-${i}" data-a="series" data-v="${i}">${artBox(item)}${watchHeart('series',i,saved)}<div class="poster-caption"><b>${item.t}</b><small>${posterMeta(item,item.st||'SÉRIE')}</small></div></div>`},'Nenhuma série encontrada');
+wGrid=()=>pageItems(wlFiltered(),'watch',w=>`<div class="poster-card wcard" data-f data-k="w-${w.id}" data-id="${w.id}" data-a="wl" data-v="${w.id}">${artBox(w)}${watchHeart('watch',esc(w.id),true)}<div class="poster-caption"><b>${w.t}</b><small>${posterMeta(w,w.ty)}</small></div></div>`,'Sua Watch List está vazia');
+ACT.watchtoggle=t=>{const kind=t.dataset.kind;if(kind==='watch'){removeWL(t.dataset.v);return}if(kind==='movie'){const item=M[Number(t.dataset.v)];if(!item)return;state.mv=item;ACT.wadd({dataset:{v:'mv'}})}else if(kind==='series'){const item=S[Number(t.dataset.v)];if(!item)return;state.sr=item;ACT.wadd({dataset:{v:'sr'}})}};
+const tvCategoryPills=()=>state.tvCat==='Favoritos'?`<div class="pl on" data-f data-k="tp-Favoritos" data-a="tvcat" data-v="Favoritos">Favoritos</div>`:tvPills();
+const sharedList=(pills,gridId,gridHtml)=>`<div class="shared-body"><div class="scr sh shared-pills"><div id="${pills.id}" class="pill-row">${pills.html}</div></div><div class="scr sv shared-grid-scroll"><div id="${gridId}" class="six-grid">${gridHtml}</div></div></div>`;
+SCREENS.home=()=>sharedShell('home');
+SCREENS.tv=()=>sharedShell('tv',sharedList({id:'tvpills',html:tvCategoryPills()},'tvgrid',tvGrid()));
+SCREENS.movies=()=>sharedShell('movies',sharedList({id:'mpills',html:mPills()},'mgrid',mGrid()));
+SCREENS.series=()=>sharedShell('series',sharedList({id:'spills',html:sPills()},'sgrid',sGrid()));
+wHead=()=>{const c=wCounts();return [['Todos',c.all],['Filmes',c.f],['Séries',c.s]].map(([l,n])=>`<div class="pl ${state.wlF===l?'on':''}" data-f data-k="wf-${l}" data-a="wlf" data-v="${l}">${l} (${n})</div>`).join('')};
+SCREENS.watch=()=>sharedShell('watch',sharedList({id:'whead',html:wHead()},'wgrid',wGrid()));
+const realSettingsScreen=settingsScreen;
+SCREENS.settings=()=>{const t=document.createElement('template');t.innerHTML=realSettingsScreen();const grid=t.content.querySelector('.settings-grid');return sharedShell('settings',`<div class="shared-body"><div class="scr sv shared-settings">${grid?grid.outerHTML:''}</div></div>`)};
+ACT.go=t=>{const destination=t.dataset.v;if(destination==='favorites'){pages.tv=PAGE_SIZE;state.tvCat='Favoritos';go('tv')}else{if(destination==='tv'&&state.tvCat==='Favoritos'){state.tvCat='Todos';pages.tv=PAGE_SIZE}go(destination)}};
+ACT.tvcat=t=>{pages.tv=PAGE_SIZE;state.tvCat=t.dataset.v;rerender();const box=$('#tvgrid');if(box)box.parentElement.scrollTop=0};
+ACT.more=t=>{const area=t.dataset.v;if(!(area in pages))return;const previous=pages[area];pages[area]+=PAGE_SIZE;if(area==='epg'){rerender();const list=$$('#elist .erow');focusEl(list[Math.min(previous,list.length-1)]);return}if(area==='episodes'){rerender();const list=$$('#eps .ep');focusEl(list[Math.min(previous,list.length-1)]);return}const box=$(gridIds[area],scr());if(!box)return;const scroll=box.parentElement.scrollTop;box.innerHTML=gridBuilders[area]();box.parentElement.scrollTop=scroll;const cards=$$('.tvc,.mcard,.scard,.wcard',box);focusEl(cards[Math.min(previous,cards.length-1)]||$('.page-more',box))};
+
+// EPG reuses the existing preview and player actions inside the shared Home frame.
+SCREENS.epg=()=>{const {sel,list}=epgInfo();if(!sel)return sharedShell('epg','<div class="shared-body"><div class="empty">Nenhum canal disponível</div></div>');const visible=list.slice(0,pages.epg);const rows=visible.some(c=>c.id===sel.id)?visible:[sel,...visible];return sharedShell('epg',`<div class="shared-body epg-body"><h3>EPG · ${sel.cat}</h3><div class="epg-content"><div class="scr sv epg-channels" id="elist"><div>${rows.map(c=>erow(c,sel)).join('')}${list.length>pages.epg?moreButton('epg',list.length-pages.epg):''}</div></div><div id="eright" class="epg-right">${eRight(sel)}</div></div></div>`)};
+
+let globalQuery='';
+function globalSearch(value){globalQuery=String(value||'').trim();if(!globalQuery)return;go('home');rerender()}
+const sharedHome=SCREENS.home;
+SCREENS.home=()=>{if(!globalQuery)return sharedHome();const q=globalQuery.toLowerCase();const channels=CH.filter(c=>c.name.toLowerCase().includes(q)).slice(0,30);const movies=M.map((m,i)=>[m,i]).filter(([m])=>m.t.toLowerCase().includes(q)).slice(0,30);const series=S.map((s,i)=>[s,i]).filter(([s])=>s.t.toLowerCase().includes(q)).slice(0,30);const cards=[...channels.map(c=>`<div class="search-result" data-f data-a="ch" data-v="${esc(c.id)}"><small>CANAL</small><b>${c.name}</b></div>`),...movies.map(([m,i])=>`<div class="search-result" data-f data-a="movie" data-v="${i}"><small>FILME</small><b>${m.t}</b></div>`),...series.map(([s,i])=>`<div class="search-result" data-f data-a="series" data-v="${i}"><small>SÉRIE</small><b>${s.t}</b></div>`)].join('');const result=sharedShell('home',`<div class="shared-body"><h3>Resultados para “${esc(globalQuery)}”</h3><div class="scr sv global-results"><div class="six-grid">${cards||'<div class="empty">Nenhum resultado encontrado</div>'}</div></div></div>`);return result};
+const sharedGo=ACT.go;ACT.go=t=>{if(t.dataset.v==='home')globalQuery='';sharedGo(t)};
 
 fit();go('login',{noPush:true});
 </script>

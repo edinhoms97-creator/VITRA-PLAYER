@@ -31,6 +31,24 @@ let browser;
   const positions = await page.evaluate(() => ({ recent: document.querySelector('.rc').getBoundingClientRect().right,
     hero: document.querySelector('#hero').getBoundingClientRect().left }));
   assert(positions.recent < positions.hero, 'canais recentes devem ficar à esquerda do hero');
+  for (const viewport of [{width:1600,height:720}, {width:1280,height:720}, {width:1920,height:1080}]) {
+    await page.setViewportSize(viewport); await page.waitForTimeout(450);
+    await page.evaluate(() => go('home')); await page.waitForTimeout(400);
+    const rect = selector => page.locator(selector).evaluate(el => { const r=el.getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; });
+    const home = await rect('#s-home > .panel');
+    const dock = await rect('#s-home > .dock');
+    for (const section of ['tv','movies','series','watch','settings']) {
+      await page.evaluate(name => go(name), section); await page.waitForTimeout(400);
+      assert.deepEqual(await rect(`#s-${section} > .panel`), home, `${section}: painel diferente da Home`);
+      assert.deepEqual(await rect(`#s-${section} > .dock`), dock, `${section}: dock diferente da Home`);
+      if (['tv','movies','series','watch'].includes(section)) {
+        const cols = await page.locator(`#s-${section} .six-grid`).evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+        assert.equal(cols, 6, `${section}: grade deve ter 6 colunas`);
+      }
+    }
+    await page.evaluate(() => go('tv')); await page.locator('#tvgrid .tvc').first().click(); await page.waitForTimeout(450);
+    assert.deepEqual(await rect('#s-epg > .panel'), home, 'EPG deve usar painel da Home');
+  }
   assert.deepEqual(errors, []);
   await browser.close();
   console.log('OK: Chrome real — fundo, painel amplo, teclado e Home.');
