@@ -37,6 +37,13 @@ jobs:
           timeout 90s node tests/browser-regression.cjs > browser-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < browser-test.log; exit 1; }
           timeout 90s node tests/tv-regression.cjs > tv-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < tv-test.log; exit 1; }
           timeout 90s node tests/remote-regression.cjs > remote-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < remote-test.log; exit 1; }
+          timeout 120s node tests/tv-visual.cjs > visual-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < visual-test.log; exit 1; }
+          timeout 30s node tests/tv-simulator.cjs > simulator-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < simulator-test.log; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Telas-TV-720p-1080p
+          path: artifacts/tv-visual/*.png
+          if-no-files-found: error
       - name: Compilar APK de teste
         shell: bash
         run: |

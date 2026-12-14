@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VITRA · Simulador de TV</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080808;color:#fff;font:15px system-ui,sans-serif}main{max-width:1500px;margin:auto;padding:18px}h1{font-size:19px;margin:0 0 4px}p{color:#aaa;margin:0 0 15px;font-size:13px}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:12px}button{font:inherit;color:#fff;background:#252525;border:1px solid #777;border-radius:8px;padding:8px 13px;cursor:pointer}button:focus,button:hover{outline:2px solid #fff;outline-offset:2px}button.selected{background:#fff;color:#111}.status{color:#bbb;font-size:13px;margin-left:auto}#screen{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:#000;border:1px solid #555;box-shadow:0 10px 40px #000}iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none;background:#000}.remote{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin:14px auto 5px}.remote button{height:44px;padding:0}.remote .back{grid-column:1/4}.hint{text-align:center;color:#aaa;font-size:13px}kbd{color:#fff}
+</style>
+</head>
+<body><main>
+<h1>VITRA · Simulador visual de TV</h1>
+<p>Janela 16:9 sem toque; navegue com as setas, Enter e Esc ou use o controle abaixo. Simulação em navegador, não é um Android TV físico.</p>
+<div class="toolbar"><button id="hd" class="selected">1280 × 720</button><button id="fullhd">1920 × 1080</button><span class="status" id="status">Carregando...</span></div>
+<div id="screen"><iframe id="tv" title="Tela simulada de TV VITRA" src="../index.html"></iframe></div>
+<div class="remote" aria-label="Controle remoto"><span></span><button data-key="ArrowUp" aria-label="Cima">▲</button><span></span><button data-key="ArrowLeft" aria-label="Esquerda">◀</button><button data-key="Enter">OK</button><button data-key="ArrowRight" aria-label="Direita">▶</button><span></span><button data-key="ArrowDown" aria-label="Baixo">▼</button><span></span><button class="back" data-key="Escape">VOLTAR</button></div>
+<div class="hint">O conteúdo do quadro não recebe cliques ou toque; navegue pelo controle. Para digitar, selecione um campo e use o teclado.</div>
+</main><script>
+const frame=document.querySelector('#tv'),screen=document.querySelector('#screen'),status=document.querySelector('#status');
+let width=1280,height=720;
+function size(){const scale=screen.clientWidth/width;frame.style.width=width+'px';frame.style.height=height+'px';frame.style.transform=`scale(${scale})`;status.textContent=width+' × '+height+' · área segura TV';}
+function choose(w,h){width=w;height=h;document.querySelector('#hd').classList.toggle('selected',w===1280);document.querySelector('#fullhd').classList.toggle('selected',w===1920);size()}
+document.querySelectorAll('.toolbar button').forEach(b=>b.addEventListener('pointerdown',e=>e.preventDefault()));
+document.querySelector('#hd').onclick=()=>choose(1280,720);document.querySelector('#fullhd').onclick=()=>choose(1920,1080);
+frame.addEventListener('load',()=>{try{frame.contentWindow.eval("tvPreference='on';syncTvLayout()");size()}catch(e){status.textContent='Não foi possível preparar a janela de TV.'}});
+function send(key){try{const d=frame.contentDocument,el=d.activeElement&&d.activeElement!==d.body?d.activeElement:d;const init={key,bubbles:true,cancelable:true};el.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',init));el.dispatchEvent(new frame.contentWindow.KeyboardEvent('keyup',init));frame.contentWindow.focus()}catch(e){status.textContent='Controle indisponível: recarregue a página.'}}
+document.querySelectorAll('[data-key]').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>send(b.dataset.key))});
+window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','Backspace'].includes(e.key)){e.preventDefault();send(e.key)}});
+new ResizeObserver(size).observe(screen);size();
+</script></body></html>

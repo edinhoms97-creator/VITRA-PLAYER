@@ -1,0 +1,5 @@
+# Laboratório visual de TV
+
+Execute `python3 tools/serve-tv.py` e abra o endereço informado pela prévia, ou `http://localhost:4173` no próprio computador. Escolha 720p ou 1080p; use as setas, Enter e Escape/Backspace no teclado ou o controle na página. Para digitar, navegue até um campo e use o teclado. O conteúdo da TV não aceita clique/toque. O servidor entrega apenas a página do simulador e o HTML, não serve o repositório inteiro. A tela é uma simulação em navegador, não uma instalação Android. Contas reais ficam sujeitas às restrições de rede/CORS do navegador; prefira dados de teste.
+
+Para reproduzir os testes automatizados, instale `playwright-core` fora do projeto e configure `NODE_PATH` para esse diretório e `CHROME_PATH` para o Chromium. Execute `node tests/tv-simulator.cjs` e `node tests/tv-visual.cjs`. O segundo teste gera imagens em `artifacts/tv-visual/` (ou no diretório de `TV_VISUAL_DIR`) usando dados Xtream, imagens e vídeo sintéticos. O vídeo de testes foi gerado com FFmpeg (`testsrc2` e `sine`), sem conteúdo externo. Os testes não atestam a reprodução de transmissões reais, áudio, o WebView/Media3 Android ou dispositivos físicos.
