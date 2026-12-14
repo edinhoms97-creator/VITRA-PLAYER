@@ -32,6 +32,9 @@ let browser;
   await page.keyboard.press('Escape'); assert.equal(await page.locator('#host').inputValue(), 'http://example.test');
   await page.setViewportSize({ width: 1600, height: 720 });
   await page.locator('[data-a=demo]').click();
+  await page.evaluate(() => { M[0].img='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="200"%3E%3Crect width="100" height="200" fill="red"/%3E%3C/svg%3E'; go('home'); });
+  const artwork=await page.locator('#hero .poster-main').evaluate(el=>({fit:getComputedStyle(el).objectFit, filter:getComputedStyle(el).filter}));
+  assert.equal(artwork.fit, 'contain'); assert.equal(artwork.filter, 'none');
   const positions = await page.evaluate(() => ({ recent: document.querySelector('.rc').getBoundingClientRect().right,
     hero: document.querySelector('#hero').getBoundingClientRect().left }));
   assert(positions.recent < positions.hero, 'canais recentes devem ficar à esquerda do hero');
@@ -81,7 +84,13 @@ let browser;
         }
       }
     }
-    await page.evaluate(() => go('tv')); await page.locator('#tvgrid .tvc').first().click(); await page.waitForTimeout(450);
+    await page.evaluate(() => { CH.forEach(c=>{c.epgId=c.id;app.xml[c.id]=[{start:Date.now()-100000,end:Date.now()+100000,n:'Programa',d:''}]}); go('tv') });
+    await page.locator('#tvgrid .tvc').first().click(); await page.waitForTimeout(450);
+    assert.equal(await page.locator('#epg-video-box .chip').count(),0);
+    assert.equal(await page.locator('#eright .epg-live-label').textContent(),'AO VIVO');
+    await page.keyboard.press('ArrowRight'); assert.equal(await page.evaluate(() => document.activeElement.dataset.k),'mini');
+    await page.keyboard.press('ArrowDown'); assert(await page.evaluate(() => document.activeElement.classList.contains('srow')));
+    await page.keyboard.press('ArrowLeft'); assert(await page.evaluate(() => document.activeElement.classList.contains('erow')));
     assert.deepEqual(await rect('#s-epg > .panel'), home, 'EPG deve usar painel da Home');
   }
   assert(gridColumns[2] > gridColumns[0], `colunas devem se adaptar ao espaço: ${gridColumns}`);

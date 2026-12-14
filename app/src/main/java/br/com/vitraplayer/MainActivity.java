@@ -1,6 +1,7 @@
 package br.com.vitraplayer;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
@@ -27,11 +28,18 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.OptIn;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.C;
+import androidx.media3.common.Format;
+import androidx.media3.common.Tracks;
+import androidx.media3.common.TrackSelectionOverride;
+import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
@@ -39,12 +47,14 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.FutureTask;
@@ -66,6 +76,15 @@ public final class MainActivity extends Activity {
     private FrameLayout miniLayer;
     private ExoPlayer miniPlayer;
     private String miniAddress;
+    private final ArrayList<NativeItem> nativeItems = new ArrayList<>();
+    private int nativeIndex = -1;
+    private String nativeKind = "";
+    private TextView nativeTitle;
+    private Button previousButton, nextButton;
+    private static final class NativeItem {
+        final Uri uri; final String title, ref;
+        NativeItem(Uri uri, String title, String ref) { this.uri=uri; this.title=title; this.ref=ref; }
+    }
     private final ExecutorService network = Executors.newFixedThreadPool(4);
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean destroyed;
@@ -253,6 +272,30 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> openNativePlayer(uri, title));
         }
 
+        @JavascriptInterface
+        public void playPlaylist(String json, int selected, String kind) {
+            try {
+                JSONArray data = new JSONArray(json);
+                if (data.length() == 0 || data.length() > 10000 || selected < 0 || selected >= data.length()) return;
+                ArrayList<NativeItem> items = new ArrayList<>();
+                for (int i=0; i<data.length(); i++) {
+                    JSONObject obj = data.getJSONObject(i);
+                    Uri uri = checkedNetworkUri(obj.optString("url"));
+                    if (uri == null) return;
+                    items.add(new NativeItem(uri, obj.optString("title"), obj.optString("ref")));
+                }
+                runOnUiThread(() -> {
+                    NativeItem first = items.get(selected);
+                    openNativePlayer(first.uri, first.title);
+                    nativeItems.clear(); nativeItems.addAll(items); nativeIndex=selected;
+                    nativeKind = "series".equals(kind) ? "series" : "channel";
+                    updatePlaylistControls();
+                });
+            } catch (Exception ignored) {
+                runOnUiThread(() -> notifyUser("Não foi possível abrir a lista de reprodução."));
+            }
+        }
+
         /** CSS-pixel coordinates are from getBoundingClientRect in the packaged WebView. */
         @JavascriptInterface
         public void playMini(String address, double x, double y, double width, double height) {
@@ -431,18 +474,6 @@ public final class MainActivity extends Activity {
             TextureView texture = new TextureView(this);
             texture.setFocusable(false);
             miniLayer.addView(texture, new FrameLayout.LayoutParams(-1, -1));
-            TextView live = new TextView(this);
-            live.setText("AO VIVO");
-            live.setTextColor(Color.BLACK);
-            live.setTextSize(11);
-            live.setPadding(Math.round(6*density), Math.round(2*density), Math.round(6*density), Math.round(2*density));
-            GradientDrawable badge = new GradientDrawable();
-            badge.setColor(Color.WHITE);
-            badge.setCornerRadius(5*density);
-            live.setBackground(badge);
-            FrameLayout.LayoutParams badgePosition = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
-            badgePosition.setMargins(0, Math.round(6*density), Math.round(6*density), 0);
-            miniLayer.addView(live, badgePosition);
             root.addView(miniLayer, position);
             miniPlayer = new ExoPlayer.Builder(this).build();
             miniPlayer.setHandleAudioBecomingNoisy(true);
@@ -488,29 +519,58 @@ public final class MainActivity extends Activity {
         playerView.setPlayer(player);
         nativePlayerLayer.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
 
-        TextView heading = new TextView(this);
-        heading.setText(title == null ? "" : title);
-        heading.setTextColor(Color.WHITE);
-        heading.setTextSize(18);
-        heading.setShadowLayer(5, 0, 1, Color.BLACK);
-        heading.setMaxLines(1);
-        FrameLayout.LayoutParams titleLayout = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        titleLayout.setMargins(120, 24, 120, 0);
-        nativePlayerLayer.addView(heading, titleLayout);
-
-        Button close = new Button(this);
-        close.setText("VOLTAR");
-        close.setTextColor(Color.WHITE);
-        close.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.DKGRAY));
+        // A compact VITRA-PLAYER OSD: safe insets and a scrollable row avoid clipping on TVs and phones.
+        final float d = getResources().getDisplayMetrics().density;
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.setOrientation(LinearLayout.HORIZONTAL);
+        heading.setPadding((int)(12*d), (int)(4*d), (int)(12*d), (int)(4*d));
+        heading.setBackgroundColor(0xCC111111);
+        Button close = playerButton("VOLTAR");
         close.setOnClickListener(v -> closeNativePlayer());
-        FrameLayout.LayoutParams closeLayout = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
-        closeLayout.setMargins(20, 16, 0, 0);
-        nativePlayerLayer.addView(close, closeLayout);
+        heading.addView(close, spaced(new LinearLayout.LayoutParams(-2, -2), d));
+        TextView brand = new TextView(this);
+        brand.setText("VITRA-PLAYER"); brand.setTextColor(Color.WHITE); brand.setTextSize(18);
+        brand.setTypeface(null, android.graphics.Typeface.BOLD);
+        heading.addView(brand, spaced(new LinearLayout.LayoutParams(-2, -2), d));
+        nativeTitle = new TextView(this);
+        nativeTitle.setText(title == null ? "" : title); nativeTitle.setTextColor(Color.WHITE);
+        nativeTitle.setTextSize(15); nativeTitle.setSingleLine(true);
+        nativeTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        heading.addView(nativeTitle, spaced(new LinearLayout.LayoutParams(0, -2, 1), d));
+        FrameLayout.LayoutParams top = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        top.setMargins(Math.round((safeLeft+12)*d), Math.round((safeTop+10)*d), Math.round((safeRight+12)*d), 0);
+        nativePlayerLayer.addView(heading, top);
+        HorizontalScrollView actions = new HorizontalScrollView(this);
+        actions.setHorizontalScrollBarEnabled(false);
+        actions.setFillViewport(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding((int)(4*d), (int)(5*d), (int)(4*d), (int)(5*d));
+        previousButton=playerButton("ANTERIOR");
+        previousButton.setOnClickListener(v -> changeNativeItem(-1));
+        row.addView(previousButton, spaced(new LinearLayout.LayoutParams(-2,-2),d));
+        Button audio=playerButton("ÁUDIO"); audio.setOnClickListener(v -> showTrackMenu(C.TRACK_TYPE_AUDIO));
+        row.addView(audio, spaced(new LinearLayout.LayoutParams(-2,-2),d));
+        Button captions=playerButton("LEGENDAS"); captions.setOnClickListener(v -> showTrackMenu(C.TRACK_TYPE_TEXT));
+        row.addView(captions, spaced(new LinearLayout.LayoutParams(-2,-2),d));
+        Button quality=playerButton("QUALIDADE"); quality.setOnClickListener(v -> showTrackMenu(C.TRACK_TYPE_VIDEO));
+        row.addView(quality, spaced(new LinearLayout.LayoutParams(-2,-2),d));
+        nextButton=playerButton("PRÓXIMO"); nextButton.setOnClickListener(v -> changeNativeItem(1));
+        row.addView(nextButton, spaced(new LinearLayout.LayoutParams(-2,-2),d));
+        actions.addView(row);
+        FrameLayout.LayoutParams actionPos = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        actionPos.setMargins(Math.round((safeLeft+12)*d), Math.round((safeTop+64)*d), Math.round((safeRight+12)*d), 0);
+        nativePlayerLayer.addView(actions, actionPos);
+        updatePlaylistControls();
 
         player.addListener(new Player.Listener() {
             @Override
             public void onPlayerError(PlaybackException error) {
                 notifyUser("Não foi possível reproduzir. Verifique rede, formato ou codec do aparelho.");
+            }
+            @Override public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_ENDED && "series".equals(nativeKind)) changeNativeItem(1);
             }
         });
         root.addView(nativePlayerLayer, new FrameLayout.LayoutParams(-1, -1));
@@ -522,7 +582,74 @@ public final class MainActivity extends Activity {
         playerView.showController();
     }
 
+    private LinearLayout.LayoutParams spaced(LinearLayout.LayoutParams p, float d) {
+        p.setMargins((int)(4*d), 0, (int)(4*d), 0); return p;
+    }
+
+    private Button playerButton(String label) {
+        Button b = new Button(this); b.setText(label); b.setTextColor(Color.WHITE); b.setTextSize(12);
+        b.setAllCaps(false); b.setMinHeight(0); b.setMinimumHeight(0);
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xE6333333));
+        b.setOnFocusChangeListener((v, focused) -> v.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(focused ? Color.WHITE : 0xE6333333)));
+        b.setOnFocusChangeListener((v, focused) -> {
+            b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(focused ? Color.WHITE : 0xE6333333));
+            b.setTextColor(focused ? Color.BLACK : Color.WHITE);
+        });
+        return b;
+    }
+
+    private void updatePlaylistControls() {
+        if (previousButton != null) previousButton.setVisibility(nativeIndex > 0 ? View.VISIBLE : View.GONE);
+        if (nextButton != null) nextButton.setVisibility(nativeIndex >= 0 && nativeIndex+1 < nativeItems.size() ? View.VISIBLE : View.GONE);
+    }
+
+    private void changeNativeItem(int delta) {
+        int index=nativeIndex+delta;
+        if (player == null || index<0 || index>=nativeItems.size()) return;
+        nativeIndex=index; NativeItem item=nativeItems.get(index);
+        nativeTitle.setText(item.title);
+        player.setMediaItem(MediaItem.fromUri(item.uri)); player.prepare(); player.play();
+        updatePlaylistControls();
+        if (webView != null) webView.evaluateJavascript("if(window.vitraNativeItemChanged)window.vitraNativeItemChanged("
+                + JSONObject.quote(nativeKind) + "," + JSONObject.quote(item.ref) + ");", null);
+    }
+
+    private void showTrackMenu(int type) {
+        if (player == null) return;
+        ArrayList<String> labels=new ArrayList<>();
+        ArrayList<TrackSelectionOverride> choices=new ArrayList<>();
+        labels.add(type==C.TRACK_TYPE_TEXT ? "Desativar legendas" : "Automática"); choices.add(null);
+        for (Tracks.Group group : player.getCurrentTracks().getGroups()) {
+            if (group.getType()!=type) continue;
+            for (int i=0; i<group.length; i++) {
+                if (!group.isTrackSupported(i)) continue;
+                Format f=group.getTrackFormat(i);
+                String label=f.label;
+                if (label==null || label.isEmpty()) {
+                    if (type==C.TRACK_TYPE_VIDEO) label=f.height>0 ? f.height+"p" : "Vídeo";
+                    else label=f.language!=null ? f.language : (type==C.TRACK_TYPE_AUDIO ? "Áudio" : "Legenda");
+                }
+                if (type==C.TRACK_TYPE_VIDEO && f.bitrate>0) label += " · " + (f.bitrate/1000) + " kb/s";
+                if (group.isTrackSelected(i)) label += " ✓";
+                labels.add(label); choices.add(new TrackSelectionOverride(group.getMediaTrackGroup(), i));
+            }
+        }
+        String title=type==C.TRACK_TYPE_AUDIO?"ÁUDIO":type==C.TRACK_TYPE_TEXT?"LEGENDAS":"QUALIDADE";
+        if (labels.size()==1 && type!=C.TRACK_TYPE_TEXT) { notifyUser("Nenhuma faixa alternativa disponível."); return; }
+        new AlertDialog.Builder(this).setTitle(title).setItems(labels.toArray(new String[0]), (dialog, which) -> {
+            if (player == null) return;
+            TrackSelectionParameters.Builder b=player.getTrackSelectionParameters().buildUpon();
+            b.clearOverridesOfType(type);
+            b.setTrackTypeDisabled(type, type==C.TRACK_TYPE_TEXT && which==0);
+            if (which>0) b.setOverrideForType(choices.get(which));
+            player.setTrackSelectionParameters(b.build());
+        }).setNegativeButton("VOLTAR", null).show();
+    }
+
     private void closeNativePlayer() {
+        nativeItems.clear(); nativeIndex=-1; nativeKind="";
+        nativeTitle=null; previousButton=null; nextButton=null;
         if (player != null) {
             player.release();
             player = null;

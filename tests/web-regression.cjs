@@ -17,6 +17,7 @@ const dom = new JSDOM(html, {
     Object.defineProperty(w.HTMLElement.prototype, 'offsetHeight', { get: () => 100 });
     w.HTMLMediaElement.prototype.pause = () => {};
     w.HTMLMediaElement.prototype.load = () => {};
+    w.Image = class { constructor(){this.naturalWidth=1600;this.naturalHeight=900} set src(v){this._src=v;setTimeout(()=>this.onload?.(),0)} };
     w.CSS = { escape: s => s.replace(/"/g, '\\"') };
     w.fetch = (url, options = {}) => {
       const action = new URL(url).searchParams.get('action');
@@ -29,12 +30,12 @@ const dom = new JSDOM(html, {
         });
       }
       const channels = Array.from({ length: 180 }, (_, i) => ({ stream_id: i + 1, name: `Canal ${i}`, category_id: '1' }));
-      const movies = Array.from({ length: 90 }, (_, i) => ({ stream_id: i + 1, name: `Filme ${i}`, category_id: '2', rating: i===0?'4':'0', rating_5based: i===1?'4.9':'0', added: String(1700000000+i) }));
+      const movies = Array.from({ length: 90 }, (_, i) => ({ stream_id: i + 1, name: `Filme ${i}`, category_id: '2', stream_icon: 'https://images.test/poster.jpg', rating: i===0?'4':'0', rating_5based: i===1?'4.9':'0', added: String(1700000000+i) }));
       const series = Array.from({ length: 90 }, (_, i) => ({ series_id: i + 1, name: `Série ${i}`, category_id: '3', rating: i===1?'9':'1', last_modified: String(1700000000+i) }));
       const data = action === 'get_live_streams' ? channels : action === 'get_live_categories' ? [{ category_id: '1', category_name: 'TV' }]
         : action === 'get_vod_streams' ? movies : action === 'get_vod_categories' ? [{ category_id: '2', category_name: 'Drama' }]
         : action === 'get_series' ? series : action === 'get_series_categories' ? [{ category_id: '3', category_name: 'Drama' }]
-        : action === 'get_short_epg' ? { epg_listings: [] } : { user_info: { auth: 1, status: 'Active' } };
+        : action === 'get_vod_info' ? { info: { backdrop_path: ['https://images.test/backdrop.jpg'] } } : action === 'get_short_epg' ? { epg_listings: [] } : { user_info: { auth: 1, status: 'Active' } };
       const body = JSON.stringify(data);
       return Promise.resolve({ ok: true, status: 200, text: async () => body });
     };
@@ -62,6 +63,8 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.equal(screen(), 's-home', 'login simulado falhou');
   assert(d.querySelector('#hero').textContent.includes('Filme 1'), 'Home deve priorizar a maior nota, inclusive rating_5based');
   assert(d.querySelector('#hero').textContent.includes('9.8'));
+  assert(d.querySelector('#hero .poster-main'), 'pôster deve ter enquadramento independente');
+  assert(Object.keys(JSON.parse(w.localStorage.getItem('vitra_backdrops') || w.localStorage.getItem('backdrops') || '{}')).length || w.eval("Object.keys(storage.get('backdrops',{})).length"), 'backdrop deve ser armazenado no cache');
   const recent = d.querySelector('.rc'), hero = d.querySelector('#hero');
   assert(recent && hero && recent.parentElement.style.left === '28px', 'canais precisam permanecer à esquerda');
   const shell = () => d.querySelector('.screen.on > .shared-panel');
@@ -110,8 +113,14 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.equal(d.querySelectorAll('#tvgrid .tvc').length, 1, 'favoritos devem conter apenas canais selecionados');
   const mini = []; w.VitraAndroid = { playMini: (...args) => mini.push(['play', ...args]), stopMini: () => mini.push(['stop']), play: (...args) => mini.push(['full', ...args]) };
   click('#tvgrid .tvc'); await delay(70); assert.equal(screen(), 's-epg'); assert.equal(shell().getAttribute('style'), reference);
-  assert(d.querySelector('#epg-video-box') && d.querySelector('#eright .mini .chip').textContent === 'AO VIVO');
+  assert(d.querySelector('#epg-video-box') && d.querySelector('#eright .mini .epg-live-label').textContent === 'AO VIVO');
   assert(mini.some(x=>x[0]==='play'), 'mini player deve iniciar com stream real');
+  assert(!d.querySelector('#epg-video-box .chip'), 'badge não pode cobrir o vídeo');
+  assert(d.querySelector('#eright .mini-heading .epg-live-label'), 'badge deve ficar nas informações');
+  const rows=d.querySelectorAll('#elist .erow'); assert(rows.length>1);
+  const initial=mini.filter(x=>x[0]==='full').length;
+  rows[1].click(); assert.equal(mini.filter(x=>x[0]==='full').length,initial, 'primeiro clique no outro canal apenas seleciona');
+  rows[1].click(); assert.equal(mini.filter(x=>x[0]==='full').length,initial+1, 'segundo clique abre em tela cheia');
   click('#eright .mini'); assert(mini.some(x=>x[0]==='full'), 'abrir player principal');
   assert(mini.findLastIndex(x=>x[0]==='stop') < mini.findLastIndex(x=>x[0]==='full'), 'mini deve parar antes do player principal');
   w.vitraNativeBack(); assert.equal(screen(), 's-tv');
