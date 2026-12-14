@@ -1,0 +1,81 @@
+// Run with Node.js and jsdom. No real provider, credentials, or device are needed.
+const fs = require('fs');
+const assert = require('assert');
+const { JSDOM, VirtualConsole } = require('jsdom');
+const html = fs.readFileSync('index.html', 'utf8');
+let height = 900;
+let abortedSeries = false;
+const virtualConsole = new VirtualConsole();
+const errors = [];
+virtualConsole.on('jsdomError', error => errors.push(error.message));
+const dom = new JSDOM(html, {
+  url: 'http://localhost:8000/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole,
+  beforeParse(w) {
+    Object.defineProperty(w, 'innerWidth', { configurable: true, get: () => 1600 });
+    Object.defineProperty(w, 'innerHeight', { configurable: true, get: () => height });
+    Object.defineProperty(w.HTMLElement.prototype, 'offsetWidth', { get: () => 100 });
+    Object.defineProperty(w.HTMLElement.prototype, 'offsetHeight', { get: () => 100 });
+    w.CSS = { escape: s => s.replace(/"/g, '\\"') };
+    w.fetch = (url, options = {}) => {
+      const action = new URL(url).searchParams.get('action');
+      if (action === 'get_series_info') {
+        return new Promise((resolve, reject) => {
+          options.signal.addEventListener('abort', () => {
+            abortedSeries = true;
+            const e = new Error('cancelado'); e.name = 'AbortError'; reject(e);
+          });
+        });
+      }
+      const channels = Array.from({ length: 180 }, (_, i) => ({ stream_id: i + 1, name: `Canal ${i}`, category_id: '1' }));
+      const movies = Array.from({ length: 90 }, (_, i) => ({ stream_id: i + 1, name: `Filme ${i}`, category_id: '2' }));
+      const series = Array.from({ length: 90 }, (_, i) => ({ series_id: i + 1, name: `Série ${i}`, category_id: '3' }));
+      const data = action === 'get_live_streams' ? channels : action === 'get_live_categories' ? [{ category_id: '1', category_name: 'TV' }]
+        : action === 'get_vod_streams' ? movies : action === 'get_vod_categories' ? [{ category_id: '2', category_name: 'Drama' }]
+        : action === 'get_series' ? series : action === 'get_series_categories' ? [{ category_id: '3', category_name: 'Drama' }]
+        : action === 'get_short_epg' ? { epg_listings: [] } : { user_info: { auth: 1, status: 'Active' } };
+      const body = JSON.stringify(data);
+      return Promise.resolve({ ok: true, status: 200, text: async () => body });
+    };
+  }
+});
+const w = dom.window, d = w.document;
+const click = selector => { const el = d.querySelector(selector); assert(el, `não encontrado: ${selector}`); el.click(); };
+const screen = () => d.querySelector('.screen.on').id;
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+(async () => {
+  assert.equal(screen(), 's-login');
+  assert(d.documentElement.style.getPropertyValue('--app-bg').includes('data:image/jpeg;base64,'), 'fundo não está na camada de viewport');
+  assert(/#viewport\{[^}]*background-size:cover/.test(html), 'fundo não cobre a janela');
+  const input = d.querySelector('#host'); input.value = 'http://example.test'; input.focus();
+  input.getBoundingClientRect = () => ({ top: 330, bottom: 400, left: 400, right: 1000, width: 600, height: 70 });
+  const scaleBefore = d.querySelector('#stage').style.transform;
+  height = 300; w.dispatchEvent(new w.Event('resize'));
+  assert.equal(d.querySelector('#stage').style.transform, scaleBefore, 'teclado não pode alterar a escala');
+  assert(parseFloat(d.querySelector('#stage').style.top) < 450, 'campo deve permanecer acessível');
+  input.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(input.value, 'http://example.test', 'Voltar não deve apagar o texto digitado');
+  height = 900; w.dispatchEvent(new w.Event('resize'));
+  d.querySelector('#user').value = 'teste'; d.querySelector('#password').value = 'senha';
+  click('[data-a=connect]'); await delay(250);
+  assert.equal(screen(), 's-home', 'login simulado falhou');
+  const recent = d.querySelector('.rc'), hero = d.querySelector('#hero');
+  assert(recent && hero && recent.parentElement.style.left === '28px', 'canais precisam permanecer à esquerda');
+  click('#s-home [data-v=tv]');
+  assert.equal(d.querySelectorAll('#tvgrid .tvc').length, 50, 'TV deve renderizar em lotes');
+  click('#tvgrid [data-a=more]'); assert.equal(d.querySelectorAll('#tvgrid .tvc').length, 100);
+  click('#tvgrid .fav-button'); click('#tvpills [data-v=Favoritos]');
+  assert.equal(d.querySelectorAll('#tvgrid .tvc').length, 1, 'favoritos devem conter apenas canais selecionados');
+  click('#topbar [data-v=settings]'); w.vitraNativeBack(); assert.equal(screen(), 's-tv');
+  w.go('series'); assert.equal(d.querySelectorAll('#sgrid .scard').length, 50, 'séries devem renderizar em lotes');
+  click('#sgrid .scard'); await delay(20);
+  assert.equal(screen(), 's-sdetail', 'detalhes não devem esperar resposta de rede');
+  assert(d.querySelector('#eps').textContent.includes('Carregando'), 'estado de carregamento ausente');
+  w.vitraNativeBack(); await delay(30);
+  assert.equal(screen(), 's-series', 'Voltar deve sair durante carregamento'); assert(abortedSeries, 'requisição deve ser cancelada ao voltar');
+  assert.equal(w.eval('(()=>{const a=[];replaceArray(a,Array.from({length:150000},(_,i)=>i));return a.length})()'), 150000, 'listas grandes devem evitar limite de argumentos');
+  w.go('login'); click('[data-a=saved]'); assert(d.querySelector('#saved-lists-dialog'), 'listas salvas devem abrir modal controlável');
+  w.vitraNativeBack(); assert(!d.querySelector('#saved-lists-dialog'), 'Voltar deve fechar modal');
+  assert.deepEqual(errors, []);
+  console.log('OK: fundo, teclado, login, paginação, favoritos, modal e Voltar/cancelamento.');
+  dom.window.close();
+})().catch(error => { console.error(error); dom.window.close(); process.exitCode = 1; });

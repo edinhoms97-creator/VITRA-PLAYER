@@ -13,6 +13,8 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.WindowInsets;
+import android.view.DisplayCutout;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -40,6 +42,10 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
+import java.util.Collections;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -59,22 +65,64 @@ public final class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean destroyed;
     private static final int MAX_TEXT_BYTES = 16 * 1024 * 1024;
+    private final ConcurrentHashMap<Integer, FutureTask<Void>> networkTasks = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer, HttpURLConnection> activeConnections = new ConcurrentHashMap<>();
+    private final Set<Integer> cancelledFetches = Collections.newSetFromMap(new ConcurrentHashMap<Integer, Boolean>());
+    private int safeLeft, safeTop, safeRight, safeBottom;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(Color.BLACK);
-        getWindow().setNavigationBarColor(Color.BLACK);
-        // Keep the app inside system bars and display cutouts, including portrait phones.
+        // Draw the background behind transparent system bars while keeping controls inside safe insets.
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        if (Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams p = getWindow().getAttributes();
-            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
+            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(p);
         }
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            updateSafeInsets(insets);
+            return insets;
+        });
         setContentView(root);
         configureWebView();
+    }
+
+    private void updateSafeInsets(WindowInsets insets) {
+        int left, top, right, bottom;
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            left = bars.left; top = bars.top; right = bars.right; bottom = bars.bottom;
+        } else {
+            left = insets.getStableInsetLeft(); top = insets.getStableInsetTop();
+            right = insets.getStableInsetRight(); bottom = insets.getStableInsetBottom();
+            if (Build.VERSION.SDK_INT >= 28) {
+                DisplayCutout cutout = insets.getDisplayCutout();
+                if (cutout != null) {
+                    left = Math.max(left, cutout.getSafeInsetLeft()); top = Math.max(top, cutout.getSafeInsetTop());
+                    right = Math.max(right, cutout.getSafeInsetRight()); bottom = Math.max(bottom, cutout.getSafeInsetBottom());
+                }
+            }
+        }
+        float density = getResources().getDisplayMetrics().density;
+        safeLeft = Math.round(left / density); safeTop = Math.round(top / density);
+        safeRight = Math.round(right / density); safeBottom = Math.round(bottom / density);
+        sendSafeInsets();
+    }
+
+    private void sendSafeInsets() {
+        if (webView == null || destroyed) return;
+        webView.evaluateJavascript("if(window.vitraSetInsets)window.vitraSetInsets(" + safeLeft + ","
+                + safeTop + "," + safeRight + "," + safeBottom + ");", null);
     }
 
     private void configureWebView() {
@@ -111,6 +159,12 @@ public final class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String url) {
             return !isPackagedPage(Uri.parse(url));
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            sendSafeInsets();
         }
 
         @Override
@@ -205,7 +259,28 @@ public final class MainActivity extends Activity {
                 deliverText(id, 0, "", "Endereço inválido: use HTTP ou HTTPS.");
                 return;
             }
-            network.execute(() -> fetchTextInBackground(address, id));
+            cancelledFetches.remove(id);
+            FutureTask<Void> task = new FutureTask<>(() -> {
+                try { fetchTextInBackground(address, id); }
+                finally { networkTasks.remove(id); }
+                return null;
+            });
+            networkTasks.put(id, task);
+            try { network.execute(task); }
+            catch (RuntimeException e) {
+                networkTasks.remove(id);
+                deliverText(id, 0, "", "Não foi possível iniciar a conexão.");
+            }
+        }
+
+        @JavascriptInterface
+        public void cancelFetch(int id) {
+            cancelledFetches.add(id);
+            main.postDelayed(() -> cancelledFetches.remove(id), 120000);
+            FutureTask<Void> task = networkTasks.remove(id);
+            if (task != null) task.cancel(true);
+            HttpURLConnection connection = activeConnections.remove(id);
+            if (connection != null) connection.disconnect();
         }
 
         @JavascriptInterface
@@ -234,8 +309,11 @@ public final class MainActivity extends Activity {
         try {
             String current = address;
             for (int redirects = 0; redirects <= 5; redirects++) {
+                if (Thread.currentThread().isInterrupted()) return;
                 if (checkedNetworkUri(current) == null) throw new IllegalArgumentException();
                 connection = (HttpURLConnection) new URL(current).openConnection();
+                activeConnections.put(id, connection);
+                if (Thread.currentThread().isInterrupted()) return;
                 connection.setInstanceFollowRedirects(false);
                 connection.setConnectTimeout(20000);
                 connection.setReadTimeout(60000);
@@ -246,6 +324,7 @@ public final class MainActivity extends Activity {
                     String location = connection.getHeaderField("Location");
                     if (location == null || redirects == 5) throw new IllegalArgumentException();
                     current = new URL(new URL(current), location).toString();
+                    activeConnections.remove(id, connection);
                     connection.disconnect();
                     connection = null;
                     continue;
@@ -259,6 +338,7 @@ public final class MainActivity extends Activity {
                     byte[] buffer = new byte[8192];
                     int read;
                     while ((read = in.read(buffer)) != -1) {
+                        if (Thread.currentThread().isInterrupted()) return;
                         if (out.size() + read > MAX_TEXT_BYTES) {
                             deliverText(id, 0, "", "Lista ou EPG excede o limite de 16 MB.");
                             return;
@@ -273,27 +353,35 @@ public final class MainActivity extends Activity {
             // Do not log URLs: Xtream URLs can contain usernames and passwords.
             deliverText(id, 0, "", "Falha de rede, TLS ou redirecionamento. Confira o servidor e a conexão.");
         } finally {
-            if (connection != null) connection.disconnect();
+            if (connection != null) {
+                activeConnections.remove(id, connection);
+                connection.disconnect();
+            }
         }
     }
 
     private void deliverText(int id, int status, String body, String error) {
         if (destroyed) return;
-        main.post(() -> {
-            if (destroyed || webView == null) return;
-            // Keep each WebView IPC message bounded, even for large playlists/EPG files.
+        // Yield to input/Back between chunks; huge XMLTV responses must not monopolize the UI thread.
+        class Delivery implements Runnable {
             int offset = 0;
-            while (offset < body.length()) {
-                int end = Math.min(offset + 32 * 1024, body.length());
-                if (end < body.length() && Character.isHighSurrogate(body.charAt(end - 1))) end--;
-                String chunk = body.substring(offset, end);
-                webView.evaluateJavascript("window.vitraNativeFetchChunk(" + id + ","
-                        + JSONObject.quote(chunk) + ");", null);
-                offset = end;
+            @Override public void run() {
+                if (destroyed || webView == null || cancelledFetches.contains(id)) return;
+                if (offset < body.length()) {
+                    int end = Math.min(offset + 32 * 1024, body.length());
+                    if (end < body.length() && Character.isHighSurrogate(body.charAt(end - 1))) end--;
+                    String chunk = body.substring(offset, end);
+                    offset = end;
+                    webView.evaluateJavascript("window.vitraNativeFetchChunk(" + id + ","
+                            + JSONObject.quote(chunk) + ");", null);
+                    main.post(this);
+                } else {
+                    webView.evaluateJavascript("window.vitraNativeFetchResult(" + id + "," + status + ",null,"
+                            + JSONObject.quote(error) + ");", null);
+                }
             }
-            webView.evaluateJavascript("window.vitraNativeFetchResult(" + id + "," + status + ",null,"
-                    + JSONObject.quote(error) + ");", null);
-        });
+        }
+        main.post(new Delivery());
     }
 
     private Uri checkedNetworkUri(String address) {
@@ -400,6 +488,14 @@ public final class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        main.removeCallbacksAndMessages(null);
+        cancelledFetches.clear();
+        for (FutureTask<Void> task : networkTasks.values()) task.cancel(true);
+        networkTasks.clear();
+        // Disconnect sockets away from the UI thread; a provider may be unresponsive.
+        HttpURLConnection[] connections = activeConnections.values().toArray(new HttpURLConnection[0]);
+        activeConnections.clear();
+        new Thread(() -> { for (HttpURLConnection connection : connections) connection.disconnect(); }).start();
         network.shutdownNow();
         if (fileCallback != null) {
             fileCallback.onReceiveValue(null);

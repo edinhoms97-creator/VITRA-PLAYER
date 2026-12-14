@@ -12,7 +12,7 @@ Projeto Android para celular, TV, Box e Stick (Android 6.0/API 23 ou superior). 
 ## Gerar APK de teste instalável
 
 1. Abra esta pasta no Android Studio com **File → Open** e aguarde o Gradle Sync. Caso seja solicitado, instale a plataforma SDK 35.
-2. Selecione **Build → Build APK(s)** na variante **debug**. O arquivo gerado é `app/build/outputs/apk/debug/app-debug.apk`, assinado automaticamente com a chave de debug.
+2. Selecione **Build → Build APK(s)** na variante **debug**. O arquivo gerado é `app/build/outputs/apk/debug/app-debug.apk`, assinado automaticamente com a chave de debug. Builds de teste feitos em máquinas diferentes podem ter assinaturas diferentes: o Android poderá exigir desinstalar o app anterior, apagando os dados locais (faça backup das credenciais/listas antes).
 3. Transfira o APK para o aparelho e instale-o; se necessário, permita instalação pela origem escolhida. Com ADB também é possível executar `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
 
 Pelo terminal, na raiz do projeto, o equivalente é:
@@ -39,15 +39,15 @@ No Android Studio, use **Build → Generate Signed Bundle / APK → APK**. Escol
 
 ## Operação
 
-- O app respeita as barras do sistema e recortes da tela. A interface 16:9 é redimensionada proporcionalmente dentro da área disponível: em celular retrato aparecem faixas, em vez de cortar as bordas. A orientação do dispositivo é mantida; gire-o para ampliar a interface.
-- Setas, OK/Enter e Voltar funcionam na WebView; no player nativo, os controles Media3 podem ser operados por D-pad. Toque e mouse também são aceitos. O botão Voltar fecha primeiro o player ou a visualização de vídeo em tela cheia.
+- O fundo cobre toda a janela, inclusive atrás das barras transparentes do sistema. Os painéis respeitam os recortes e usam o espaço horizontal extra sem esticar o texto nem cortar controles. A orientação do dispositivo é mantida; gire-o para ampliar a interface.
+- Setas, OK/Enter e Voltar funcionam na WebView; no player nativo, os controles Media3 podem ser operados por D-pad. Toque e mouse também são aceitos. O botão Voltar fecha primeiro o player, a visualização de vídeo em tela cheia ou o modal aberto; a navegação restaura o foco e cancela carregamentos pendentes. O teclado usa `adjustPan`, sem recalcular a escala do painel durante a digitação.
 - Configure Xtream pelo login. Em Configurações é possível abrir URLs ou arquivos M3U/XMLTV pelo seletor do sistema; nenhuma permissão de armazenamento é necessária. Os arquivos XMLTV/M3U locais precisam ser importados novamente para atualizar seus dados.
 - Para reproduzir, o modo **Player Interno** usa Media3/ExoPlayer para HLS e MP4, além de outros formatos reconhecidos pela biblioteca. O botão Voltar retorna ao app; o modo **Player Externo** solicita a outro aplicativo instalado que abra a URL. A prévia pequena de canal no EPG continua usando a WebView do aparelho.
 - O QR fornecido está incorporado, mas aponta para WhatsApp; não existe serviço de pareamento de login por trás dele neste projeto.
 
 ## Rede, formatos e privacidade
 
-No APK, as requisições de texto Xtream, M3U e XMLTV usam uma ponte HTTP(S) nativa, portanto não dependem dos cabeçalhos CORS do servidor. A ponte aceita até 16 MiB por resposta, até cinco redirecionamentos HTTP(S), texto UTF-8 e não compartilha cookies de sessão da WebView. Erros de rede, TLS, HTTP, redirecionamento e limite são informados no app. Ao abrir o mesmo HTML em um navegador comum, sem a ponte Android, `fetch` continua sujeito a CORS, conteúdo misto e regras do navegador.
+No APK, as requisições de texto Xtream, M3U e XMLTV usam uma ponte HTTP(S) nativa, portanto não dependem dos cabeçalhos CORS do servidor. A ponte aceita até 16 MiB por resposta, até cinco redirecionamentos HTTP(S), texto UTF-8 e não compartilha cookies de sessão da WebView. Há limite de tempo de 30 segundos, cancelamento ao navegar e mensagens para falhas de rede, TLS, HTTP, redirecionamento e tamanho. Listas grandes são exibidas em lotes para preservar a navegação. Ao abrir o mesmo HTML em um navegador comum, sem a ponte Android, `fetch` continua sujeito a CORS, conteúdo misto e regras do navegador.
 
 São permitidos HTTP e HTTPS porque alguns fornecedores exigem HTTP. **HTTP não criptografa credenciais nem streams**; prefira HTTPS. As listas Xtream salvas guardam usuário e senha no armazenamento local da WebView, sem criptografia própria; o backup do aplicativo está desativado. O player externo recebe a URL completa do vídeo, que pode conter credenciais. Não use credenciais sensíveis em aparelhos compartilhados.
 

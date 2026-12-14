@@ -24,6 +24,15 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;35.0.0" > sdk.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 35 sdk.log); exit 1; }
       - name: Verificar assets
         run: python3 scripts/verify_project.py
+      - name: Testar interface e navegação
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/vitra-tests" jsdom playwright-core > npm-test.log 2>&1 || { echo "::error::Não foi possível instalar dependências de teste"; exit 1; }
+          export NODE_PATH="$RUNNER_TEMP/vitra-tests/node_modules"
+          node tests/web-regression.cjs > web-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < web-test.log; exit 1; }
+          export CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)"
+          if [ -z "$CHROME_PATH" ]; then echo "::error::Chromium não disponível no runner"; exit 1; fi
+          node tests/browser-regression.cjs > browser-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < browser-test.log; exit 1; }
       - name: Compilar APK de teste
         shell: bash
         run: |
