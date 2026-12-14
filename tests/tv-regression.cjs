@@ -9,7 +9,7 @@ let browser;
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(pathToFileURL(path.resolve('index.html')).href);
  await page.addStyleTag({content:'.screen.on{animation:none!important}'});
- await page.waitForSelector('#launch-splash[hidden]');
+ await page.locator('#launch-splash').waitFor({state:'hidden'});
  assert.deepEqual(await page.locator('.login-buttons button').allTextContents(),['LISTAS SALVAS','LIMPAR','MODO DEMONSTRAÇÃO']);
  assert.equal(await page.locator('[data-a=eye]').textContent(),'MOSTRAR');
  await page.locator('[data-a=eye]').click();assert.equal(await page.locator('#password').getAttribute('type'),'text');
@@ -49,7 +49,7 @@ let browser;
  }
  await page.evaluate(()=>{tvPreference='auto';syncTvLayout();go('settings',{noPush:true})});
  await page.locator('[data-a=tvlayout]').click();assert.equal(await page.evaluate(()=>tvPreference),'on');
- await page.reload();await page.waitForSelector('#launch-splash[hidden]');
+ await page.reload();await page.locator('#launch-splash').waitFor({state:'hidden'});
  assert.equal(await page.evaluate(()=>tvLayoutEnabled()),true,'preferência TV deve persistir');
  // Five-way remote can move focus across login actions and activate demo.
  await page.locator('[data-a=clearlogin]').focus();await page.keyboard.press('ArrowRight');
