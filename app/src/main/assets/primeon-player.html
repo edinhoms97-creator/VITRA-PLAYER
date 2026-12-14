@@ -143,6 +143,10 @@ html,body{height:100%;background:#000;overflow:hidden;
   background:var(--glass-strong);border:1px solid var(--stroke);backdrop-filter:blur(14px);
   -webkit-backdrop-filter:blur(14px);opacity:0;transition:opacity .3s;z-index:7;font-size:14px;pointer-events:none}
 
+/* Video remains edge-to-edge; only player controls respect TV overscan. */
+html.tv-safe #ui,html.tv-safe #menuLayer{inset:5%}
+html.tv-safe #toast{bottom:calc(5% + 112px)}
+
 /* VITRA-PLAYER: full-width header, compact controls and balanced spacing. */
 #header{width:100%;box-sizing:border-box;padding:12px 20px;gap:10px}
 #brand{flex:none;white-space:nowrap;font-size:19px}
@@ -334,8 +338,8 @@ function buildBottom(m){
   const menuOpts=(list,sel,fn,title)=>openMenu(list.map(x=>({label:x.label,sel:x.id===sel,fn:()=>fn(x.id)})),title);
 
   const ratioBtn = pill(ICONS.ratio+'<span>PROPORÇÃO'+(m==="movie"?" DA TELA":"")+'</span>', ()=>{
-    menuOpts([{id:"contain",label:"Conter (padrão 16:9)"},{id:"cover",label:"Preencher (cortar bordas)"},
-              {id:"fill",label:"Esticar (não recomendado)"},{id:"43",label:"Pillarbox 4:3"}],
+    menuOpts([{id:"contain",label:"Conter (sem corte)"},{id:"cover",label:"Preencher (cortar bordas)"},
+              {id:"fill",label:"Esticar (tela inteira)"},{id:"43",label:"Pillarbox 4:3"}],
       state.ratio,applyRatio,null);
   });
   const speedBtn = pill(ICONS.speed+'<span>VELOCIDADE (<span id="spdLbl">'+state.speed+'x</span>)</span>', ()=>{
@@ -412,8 +416,8 @@ function initProgress(){
 }
 
 /* --------------------- 10. ENQUADRAMENTO (PROPORÇÃO) -------------------- */
-/* contain = sem distorção nem corte (padrão); cover = preencher cortando;
-   fill = esticar (evitado); 43 = pillarbox 4:3 dentro de 16:9.            */
+/* contain = sem distorção; cover = preencher cortando; fill = esticar;
+   filmes e séries iniciam em fill; canais ao vivo em contain. */
 const RATIOS={contain:"contain",cover:"cover",fill:"fill","43":"43"};
 function applyRatio(id){
   state.ratio=id; const v=vid, box=$("mediaBox"); if(NATIVE)NATIVE.ratio(id);
@@ -446,15 +450,22 @@ function updateQuality(){const badge=$("live-quality");if(!badge)return;const he
 setInterval(updateClock,1000);
 
 /* ------------------- 12. AUTO-OCULTAR CONTROLES ------------------------- */
-let hideT;
-function wake(){
-  const ui=$("ui"); ui.classList.remove("ui-hidden");
-  clearTimeout(hideT);
-  hideT=setTimeout(()=>{ if(menuOpen)return; ui.classList.add("ui-hidden");
-    if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); },4000);
+let hideT, remoteNavigated=false;
+function hideControls(){
+  clearTimeout(hideT); $("ui").classList.add("ui-hidden"); remoteNavigated=false;
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
-["pointermove","pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,wake));
-$("ui").addEventListener("click",wake);
+function wake(){
+  $("ui").classList.remove("ui-hidden"); clearTimeout(hideT);
+  hideT=setTimeout(()=>{if(!menuOpen)hideControls()},4000);
+}
+function toggleControls(){if($("ui").classList.contains("ui-hidden")){remoteNavigated=false;wake()}else hideControls()}
+function playerBack(){if(menuOpen){closeMenu();wake()}else if(!$("ui").classList.contains("ui-hidden"))hideControls();else closePlayer()}
+document.addEventListener("click",e=>{
+  // Buttons, EPG rows, progress and menu items execute their own actions.
+  if(e.target.closest(".focusable,button,a,input,#menuLayer")){if(!$("ui").classList.contains("ui-hidden"))wake();return}
+  toggleControls();
+});
 
 /* -------------------- 13. NAVEGAÇÃO (D-pad/teclado) --------------------- */
 const FOCUSABLE=".focusable";
@@ -482,8 +493,7 @@ document.addEventListener("keydown",e=>{
   /* Voltar: Esc, Backspace e códigos de controle remoto (Tizen/webOS/Vizio) */
   if(e.key==="Escape"||e.key==="Backspace"||e.keyCode===4||e.keyCode===10009||e.keyCode===461){
     e.preventDefault();
-    if(menuOpen){closeMenu();return;}
-    closePlayer(); return;
+    playerBack(); return;
   }
   if(menuOpen){
     const items=[...document.querySelectorAll("#menu .menu-item.focusable")];
@@ -493,11 +503,17 @@ document.addEventListener("keydown",e=>{
     if(e.key==="Enter"||e.keyCode===13||e.keyCode===23){document.activeElement.click();e.preventDefault();}
     return;
   }
-  /* Teclas de mídia */
-  if(e.key===" "||e.key==="Enter"||e.keyCode===13||e.keyCode===23){
-    if(e.key==="Enter"||e.keyCode===13||e.keyCode===23){ if(document.activeElement&&document.activeElement.click)document.activeElement.click(); }
-    else togglePlay();
+  /* Enter alternates visibility until an arrow selects a control. */
+  if(e.key==="Enter"||e.keyCode===13||e.keyCode===23){
+    if(!$("ui").classList.contains("ui-hidden") && remoteNavigated && document.activeElement?.matches(FOCUSABLE)){
+      document.activeElement.click();wake();
+    }else toggleControls();
     e.preventDefault(); return;
+  }
+  if(e.key===" "){togglePlay();wake();e.preventDefault();return;}
+  if(e.key.startsWith("Arrow")){
+    if($("ui").classList.contains("ui-hidden")){remoteNavigated=false;wake();e.preventDefault();return;}
+    remoteNavigated=true;wake();
   }
   switch(e.key){
     case "ArrowLeft": moveFocus("left"); e.preventDefault(); break;
@@ -517,7 +533,8 @@ function load(mode, srcUrl){
   $("epgPanel").hidden=(mode!=="live"); state.epgOn=(mode==="live");
   $("progressRow").hidden=(mode==="live");
   buildHead(mode); buildCenter(mode); buildBottom(mode);
-  applyRatio("contain");
+  const ratio=state.loadedMode===mode?state.ratio:(mode==="live"?"contain":"fill");
+  state.loadedMode=mode; applyRatio(ratio);
   if(!state.progressReady){initProgress();state.progressReady=true;}
   state.setDuration(0);state.paint(0);
   $("ui").classList.remove("is-paused");
@@ -556,7 +573,7 @@ function VitraPrimeStart(data){
 }
 window.VitraPrimeStart=VitraPrimeStart;
 window.VitraPrimeUpdateContext=data=>{if(MODE!=="live"||!data)return;playbackData=Object.assign(playbackData,data);MOCK.live.channel=playbackData.title||'';MOCK.live.program=playbackData.program||'Programação indisponível';MOCK.live.epg=playbackData.epg||[];$("ctx").textContent=MOCK.live.channel+" | "+MOCK.live.program;buildEpg()};
-window.VitraPrimeBack=()=>{if(menuOpen)closeMenu();else closePlayer()};
+window.VitraPrimeBack=playerBack;
 $("backBtn").addEventListener('click',closePlayer);
 $("epgUp").innerHTML=ICONS.up;$("epgDown").innerHTML=ICONS.down;
 $("epgUp").addEventListener('click',()=>$("epgRows").scrollBy(0,-100));
@@ -571,7 +588,7 @@ setInterval(()=>{
 },500);
 if(NATIVE){const style=document.createElement('style');style.textContent='html,body,#app,#mediaWrap,#mediaBox{background:transparent!important}#video,#mediaFallback{display:none!important}';document.head.appendChild(style)}
 
-window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.type==='vitra-player-start')VitraPrimeStart(e.data.data)});
+window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.type==='vitra-player-start'){document.documentElement.classList.toggle('tv-safe',!!e.data.data.tvLayout);VitraPrimeStart(e.data.data)}});
 })();
 </script>
 </body>

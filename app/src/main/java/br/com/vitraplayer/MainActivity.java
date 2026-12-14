@@ -2,6 +2,11 @@ package br.com.vitraplayer;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.UiModeManager;
+import android.content.Context;
+import android.content.res.Configuration;
+import android.content.pm.PackageManager;
+import android.view.inputmethod.InputMethodManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -111,11 +116,13 @@ public final class MainActivity extends Activity {
     private final ConcurrentHashMap<Integer, HttpURLConnection> activeConnections = new ConcurrentHashMap<>();
     private final Set<Integer> cancelledFetches = Collections.newSetFromMap(new ConcurrentHashMap<Integer, Boolean>());
     private int safeLeft, safeTop, safeRight, safeBottom;
+    private boolean tvLayout;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        tvLayout = isTelevision();
         // Draw the background behind transparent system bars while keeping controls inside safe insets.
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
@@ -206,13 +213,23 @@ public final class MainActivity extends Activity {
         sendSafeInsets();
     }
 
+    private boolean isTelevision() {
+        UiModeManager mode = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
+        return (mode != null && mode.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION)
+                || getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+    }
+
     private void updatePlayerOverlayInsets() {
         if (playerOverlay == null) return;
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) playerOverlay.getLayoutParams();
         if (params == null) return;
         float density = getResources().getDisplayMetrics().density;
-        params.setMargins(Math.round(safeLeft*density), Math.round(safeTop*density),
-                Math.round(safeRight*density), Math.round(safeBottom*density));
+        int tvHorizontal = tvLayout && nativePlayerLayer != null ? Math.round(nativePlayerLayer.getWidth() * .05f) : 0;
+        int tvVertical = tvLayout && nativePlayerLayer != null ? Math.round(nativePlayerLayer.getHeight() * .05f) : 0;
+        params.setMargins(Math.max(tvHorizontal, Math.round(safeLeft*density)),
+                Math.max(tvVertical, Math.round(safeTop*density)),
+                Math.max(tvHorizontal, Math.round(safeRight*density)),
+                Math.max(tvVertical, Math.round(safeBottom*density)));
         playerOverlay.setLayoutParams(params);
     }
 
@@ -335,6 +352,18 @@ public final class MainActivity extends Activity {
     }
 
     private final class PlayerBridge {
+        @JavascriptInterface public boolean isTelevisionDevice() { return isTelevision(); }
+        @JavascriptInterface public void setTvLayout(boolean enabled) {
+            runOnUiThread(() -> { tvLayout = enabled; updatePlayerOverlayInsets(); });
+        }
+        @JavascriptInterface public void openKeyboard() {
+            runOnUiThread(() -> {
+                if (webView == null) return;
+                webView.requestFocus();
+                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showSoftInput(webView, InputMethodManager.SHOW_IMPLICIT);
+            });
+        }
         @JavascriptInterface
         public void setPlayerContext(String json) {
             try {
@@ -602,8 +631,15 @@ public final class MainActivity extends Activity {
         player.setHandleAudioBecomingNoisy(true);
         playerView.setPlayer(player);
         nativePlayerLayer.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
+        try {
+            String mode = new JSONObject(playerContext).optString("mode", "movie");
+            applyNativeRatio("live".equals(mode) ? "contain" : "fill");
+        } catch (Exception ignored) { applyNativeRatio("fill"); }
         nativePlayerLayer.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, oright, ob) -> {
-            if ("43".equals(nativeRatio) && (r-l!=oright-ol || b-t!=ob-ot)) applyNativeRatio("43");
+            if (r-l!=oright-ol || b-t!=ob-ot) {
+                if ("43".equals(nativeRatio)) applyNativeRatio("43");
+                updatePlayerOverlayInsets();
+            }
         });
         playerOverlay = new WebView(this);
         playerOverlay.setBackgroundColor(Color.TRANSPARENT);
@@ -759,7 +795,7 @@ public final class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         // WebView versions differ in whether TV remotes map the center button to Enter.
-        if (nativePlayerLayer == null && customView == null && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) {
+        if (customView == null && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) {
             KeyEvent enter = new KeyEvent(event.getDownTime(), event.getEventTime(), event.getAction(),
                     KeyEvent.KEYCODE_ENTER, event.getRepeatCount(), event.getMetaState());
             return super.dispatchKeyEvent(enter);
