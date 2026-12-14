@@ -147,14 +147,50 @@ public final class MainActivity extends Activity {
         splash.postDelayed(() -> { if (root != null) root.removeView(splash); }, 1100);
     }
 
+    // Immersive playback uses the actual window size, not a fixed phone resolution.
+    // Swiping from an edge can temporarily reveal the Android system bars.
+    private void setPlayerImmersive(boolean immersive) {
+        View decor = getWindow().getDecorView();
+        int layoutFlags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+        if (Build.VERSION.SDK_INT >= 30) {
+            decor.setSystemUiVisibility(layoutFlags);
+            android.view.WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                if (immersive) {
+                    controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    controller.hide(WindowInsets.Type.systemBars());
+                } else {
+                    controller.show(WindowInsets.Type.systemBars());
+                }
+            }
+        } else {
+            decor.setSystemUiVisibility(immersive ? layoutFlags | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY : layoutFlags);
+        }
+        if (root != null) root.requestApplyInsets();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && nativePlayerLayer != null) setPlayerImmersive(true);
+    }
+
     private void updateSafeInsets(WindowInsets insets) {
         int left, top, right, bottom;
         if (Build.VERSION.SDK_INT >= 30) {
             android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             left = bars.left; top = bars.top; right = bars.right; bottom = bars.bottom;
         } else {
-            left = insets.getStableInsetLeft(); top = insets.getStableInsetTop();
-            right = insets.getStableInsetRight(); bottom = insets.getStableInsetBottom();
+            if (nativePlayerLayer != null) {
+                // LAYOUT_STABLE can report the old bar sizes even when immersive hides them.
+                // The cutout is added below; transient bars overlay content briefly on swipe.
+                left = top = right = bottom = 0;
+            } else {
+                left = insets.getStableInsetLeft(); top = insets.getStableInsetTop();
+                right = insets.getStableInsetRight(); bottom = insets.getStableInsetBottom();
+            }
             if (Build.VERSION.SDK_INT >= 28) {
                 DisplayCutout cutout = insets.getDisplayCutout();
                 if (cutout != null) {
@@ -600,6 +636,7 @@ public final class MainActivity extends Activity {
             }
         });
         root.addView(nativePlayerLayer, new FrameLayout.LayoutParams(-1, -1));
+        setPlayerImmersive(true);
         webView.setVisibility(View.INVISIBLE);
         player.setMediaItem(MediaItem.fromUri(uri));
         player.prepare();
@@ -693,6 +730,7 @@ public final class MainActivity extends Activity {
     }
 
     private void closeNativePlayer() {
+        boolean wasOpen = nativePlayerLayer != null;
         nativeItems.clear(); nativeIndex=-1; nativeKind="";
         playerSnapshot="{\"paused\":true,\"current\":0,\"duration\":0,\"videoHeight\":0}";
         main.removeCallbacks(snapshotTick);
@@ -706,6 +744,7 @@ public final class MainActivity extends Activity {
             root.removeView(nativePlayerLayer);
             nativePlayerLayer = null;
         }
+        if (wasOpen) setPlayerImmersive(false);
         if (webView != null) {
             webView.setVisibility(View.VISIBLE);
             webView.requestFocus();

@@ -56,6 +56,7 @@ let browser;
   assert.equal(await prime.locator('#sliderLeft,#sliderRight,.vslider').count(),0);
   assert((await prime.locator('#headRight').textContent()).includes('AO VIVO'));
   const head=await prime.locator('#header').evaluate(el=>({width:el.getBoundingClientRect().width,parent:el.parentElement.getBoundingClientRect().width}));assert(Math.abs(head.width-head.parent)<1);
+  for (const selector of ['#header','#bottomBar']) assert.equal(await prime.locator(selector).evaluate(el=>getComputedStyle(el).backgroundImage),'none','sem faixa degradê sobre o vídeo');
   const pauseSize=await prime.locator('#btnPause').evaluate(el=>el.getBoundingClientRect().width);assert(pauseSize<100);
   const epgButton=prime.locator('#bottomLeft button').filter({hasText:'EPG'});assert(await prime.locator('#epgPanel').isVisible());await epgButton.click();assert(!(await prime.locator('#epgPanel').isVisible()));await epgButton.click();assert(await prime.locator('#epgPanel').isVisible());
   await page.locator('#player iframe').evaluate(frame=>frame.contentWindow.VitraPrimeStart({mode:'live',title:'Canal',program:'Programa',epg:Array.from({length:20},(_,i)=>({ini:'08:00',fim:'09:00',nome:'Programa '+i}))}));
