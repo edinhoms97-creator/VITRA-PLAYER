@@ -53,6 +53,8 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.ui.PlayerView;
 
 import org.json.JSONObject;
@@ -567,6 +569,12 @@ public final class MainActivity extends Activity {
                 && uri.getHost() != null && !uri.getHost().isEmpty() ? uri : null;
     }
 
+    private ExoPlayer createPlayer() {
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                .setConnectTimeoutMs(15000).setReadTimeoutMs(30000).setAllowCrossProtocolRedirects(true);
+        return new ExoPlayer.Builder(this).setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http)).build();
+    }
+
     private void openMini(Uri uri, String address, double x, double y, double width, double height) {
         if (destroyed || webView == null || nativePlayerLayer != null || customView != null) return;
         float density = getResources().getDisplayMetrics().density;
@@ -590,7 +598,7 @@ public final class MainActivity extends Activity {
             texture.setFocusable(false);
             miniLayer.addView(texture, new FrameLayout.LayoutParams(-1, -1));
             root.addView(miniLayer, position);
-            miniPlayer = new ExoPlayer.Builder(this).build();
+            miniPlayer = createPlayer();
             miniPlayer.setHandleAudioBecomingNoisy(true);
             miniPlayer.setVolume(1f);
             miniPlayer.setVideoTextureView(texture);
@@ -627,7 +635,7 @@ public final class MainActivity extends Activity {
         nativePlayerLayer.setBackgroundColor(Color.BLACK);
         playerView = new PlayerView(this);
         playerView.setUseController(false);
-        player = new ExoPlayer.Builder(this).build();
+        player = createPlayer();
         player.setHandleAudioBecomingNoisy(true);
         playerView.setPlayer(player);
         nativePlayerLayer.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
@@ -744,6 +752,7 @@ public final class MainActivity extends Activity {
     }
 
     private final class PrimePlaybackBridge {
+        @JavascriptInterface public boolean isTvLayout(){return tvLayout;}
         @JavascriptInterface public String snapshot(){return playerSnapshot;}
         @JavascriptInterface public void close(){runOnUiThread(()->closeNativePlayer());}
         @JavascriptInterface public void play(){runOnUiThread(()->{if(player!=null)player.play();});}
@@ -784,6 +793,7 @@ public final class MainActivity extends Activity {
         if (webView != null) {
             webView.setVisibility(View.VISIBLE);
             webView.requestFocus();
+            if (wasOpen) webView.evaluateJavascript("if(window.vitraRestorePlayerFocus)window.vitraRestorePlayerFocus();", null);
         }
         resumeMiniIfVisible();
     }

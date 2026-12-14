@@ -133,7 +133,7 @@ html,body{height:100%;background:#000;overflow:hidden;
 #menuLayer.open{display:block}
 #menu{position:absolute;bottom:92px;left:50%;transform:translateX(-50%);min-width:250px;border-radius:14px;
   background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  border:1px solid var(--stroke);padding:8px}
+  border:1px solid var(--stroke);padding:8px;max-height:calc(100% - 120px);max-width:90%;overflow-y:auto}
 .menu-item{padding:11px 16px;border-radius:9px;font-size:14px;cursor:pointer;outline:none;white-space:nowrap}
 .menu-item.sel::after{content:" ✓";font-weight:700}
 .menu-item:focus{box-shadow:var(--ring);background:rgba(255,255,255,.1)}
@@ -143,6 +143,10 @@ html,body{height:100%;background:#000;overflow:hidden;
   background:var(--glass-strong);border:1px solid var(--stroke);backdrop-filter:blur(14px);
   -webkit-backdrop-filter:blur(14px);opacity:0;transition:opacity .3s;z-index:7;font-size:14px;pointer-events:none}
 
+/* Keep the dark glass look without repeated large WebView blur on TV hardware. */
+html.tv-performance .btn,html.tv-performance .iconBtn,html.tv-performance .ctrlCapsule,
+html.tv-performance #epgPanel,html.tv-performance #menu,html.tv-performance #toast{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* Video remains edge-to-edge; only player controls respect TV overscan. */
 html.tv-safe #ui,html.tv-safe #menuLayer{inset:5%}
 html.tv-safe #toast{bottom:calc(5% + 112px)}
@@ -167,7 +171,7 @@ html.tv-safe #toast{bottom:calc(5% + 112px)}
 </style>
 </head>
 <body>
-<div id="app">
+<div id="app" tabindex="-1">
   <div id="mediaWrap">
     <div id="mediaBox">
       <video id="video" playsinline></video>
@@ -280,10 +284,10 @@ function openMenu(items, title){
   });
   layer.classList.add("open"); menuOpen=true;
   menuReturnFocus=document.activeElement;
-  const f=menu.querySelector(".menu-item.focusable"); if(f) f.focus();
+  const f=menu.querySelector(".menu-item.focusable"); if(f) focusPlayer(f);
 }
 function closeMenu(){ $("menuLayer").classList.remove("open"); menuOpen=false;
-  if(menuReturnFocus){ menuReturnFocus.focus(); menuReturnFocus=null; } }
+  if(menuReturnFocus){ focusPlayer(menuReturnFocus); menuReturnFocus=null; } }
 $("menuLayer").addEventListener("click",e=>{ if(e.target.id==="menuLayer") closeMenu(); });
 
 /* --------------------- 7. CABEÇALHO / CENTRO / RODAPÉ ------------------- */
@@ -453,13 +457,13 @@ setInterval(updateClock,1000);
 let hideT, remoteNavigated=false;
 function hideControls(){
   clearTimeout(hideT); $("ui").classList.add("ui-hidden"); remoteNavigated=false;
-  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  $("app").focus({preventScroll:true});
 }
 function wake(){
   $("ui").classList.remove("ui-hidden"); clearTimeout(hideT);
-  hideT=setTimeout(()=>{if(!menuOpen)hideControls()},4000);
+  hideT=setTimeout(()=>{if(!menuOpen&&!remoteNavigated)hideControls()},4000);
 }
-function toggleControls(){if($("ui").classList.contains("ui-hidden")){remoteNavigated=false;wake()}else hideControls()}
+function toggleControls(){if($("ui").classList.contains("ui-hidden")){remoteNavigated=false;wake();focusPlayer($("btnPause"))}else hideControls()}
 function playerBack(){if(menuOpen){closeMenu();wake()}else if(!$("ui").classList.contains("ui-hidden"))hideControls();else closePlayer()}
 document.addEventListener("click",e=>{
   // Buttons, EPG rows, progress and menu items execute their own actions.
@@ -469,8 +473,9 @@ document.addEventListener("click",e=>{
 
 /* -------------------- 13. NAVEGAÇÃO (D-pad/teclado) --------------------- */
 const FOCUSABLE=".focusable";
-function focusables(){ return [...document.querySelectorAll(FOCUSABLE)]
-  .filter(el=>el.offsetParent!==null&&!el.closest("[hidden]")); }
+function playerVisible(el){if(!el||!el.isConnected||el.offsetParent===null||el.closest('[hidden],.ui-hidden'))return false;const css=getComputedStyle(el);return css.visibility!=='hidden'&&css.display!=='none'}
+function focusPlayer(el){if(!playerVisible(el))return;try{el.focus({preventScroll:true})}catch(e){el.focus()}try{el.scrollIntoView?.({behavior:'smooth',block:'nearest',inline:'nearest'})}catch(e){}}
+function focusables(){ return [...document.querySelectorAll(FOCUSABLE)].filter(playerVisible); }
 function moveFocus(dir){
   const els=focusables(); if(!els.length)return;
   const cur=document.activeElement;
@@ -487,7 +492,7 @@ function moveFocus(dir){
     if(dir==="down"){ok=dy>8&&Math.abs(dx)<Math.abs(dy)*1.6+80;d=Math.abs(dy)+Math.abs(dx)*2;}
     if(ok&&d<bestD){bestD=d;best=i;}
   });
-  if(best>=0) els[best].focus(); else els[0].focus();
+  if(best>=0) focusPlayer(els[best]); else if(!playerVisible(cur))focusPlayer(els[0]);
 }
 document.addEventListener("keydown",e=>{
   /* Voltar: Esc, Backspace e códigos de controle remoto (Tizen/webOS/Vizio) */
@@ -498,8 +503,8 @@ document.addEventListener("keydown",e=>{
   if(menuOpen){
     const items=[...document.querySelectorAll("#menu .menu-item.focusable")];
     const i=items.indexOf(document.activeElement);
-    if(e.key==="ArrowDown"){items[Math.min(i+1,items.length-1)].focus();e.preventDefault();}
-    if(e.key==="ArrowUp"){items[Math.max(i-1,0)].focus();e.preventDefault();}
+    if(e.key==="ArrowDown"){focusPlayer(items[Math.min(i+1,items.length-1)]);e.preventDefault();}
+    if(e.key==="ArrowUp"){focusPlayer(items[Math.max(i-1,0)]);e.preventDefault();}
     if(e.key==="Enter"||e.keyCode===13||e.keyCode===23){document.activeElement.click();e.preventDefault();}
     return;
   }
@@ -512,7 +517,7 @@ document.addEventListener("keydown",e=>{
   }
   if(e.key===" "){togglePlay();wake();e.preventDefault();return;}
   if(e.key.startsWith("Arrow")){
-    if($("ui").classList.contains("ui-hidden")){remoteNavigated=false;wake();e.preventDefault();return;}
+    if($("ui").classList.contains("ui-hidden")){remoteNavigated=false;wake();focusPlayer($("btnPause"));e.preventDefault();return;}
     remoteNavigated=true;wake();
   }
   switch(e.key){
@@ -541,7 +546,7 @@ function load(mode, srcUrl){
   if(srcUrl&&!NATIVE){ vid.src=srcUrl; vid.play().catch(()=>{}); }
   wake();
   /* foco inicial coerente */
-  setTimeout(()=>{ const f=document.querySelector("#btnPause"); if(f&&f.offsetParent)f.focus(); },50);
+  setTimeout(()=>{ const f=document.querySelector("#btnPause"); if(f&&f.offsetParent)focusPlayer(f); },50);
 }
 window.PrimeOnPlayer={
   load: (mode,src)=>{ if(!["live","movie","series"].includes(mode)) throw new Error("modo inválido");
@@ -586,9 +591,9 @@ setInterval(()=>{
  state.cur=playbackSnapshot.current||0;if(state.setDuration)state.setDuration(playbackSnapshot.duration||0);state.paint(state.cur);
  $("ui").classList.toggle('is-paused',!!playbackSnapshot.paused);updateQuality();
 },500);
-if(NATIVE){const style=document.createElement('style');style.textContent='html,body,#app,#mediaWrap,#mediaBox{background:transparent!important}#video,#mediaFallback{display:none!important}';document.head.appendChild(style)}
+if(NATIVE){try{document.documentElement.classList.toggle('tv-performance',!!NATIVE.isTvLayout?.())}catch(e){}const style=document.createElement('style');style.textContent='html,body,#app,#mediaWrap,#mediaBox{background:transparent!important}#video,#mediaFallback{display:none!important}';document.head.appendChild(style)}
 
-window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.type==='vitra-player-start'){document.documentElement.classList.toggle('tv-safe',!!e.data.data.tvLayout);VitraPrimeStart(e.data.data)}});
+window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.type==='vitra-player-start'){document.documentElement.classList.toggle('tv-safe',!!e.data.data.tvLayout);document.documentElement.classList.toggle('tv-performance',!!e.data.data.tvLayout);VitraPrimeStart(e.data.data)}});
 })();
 </script>
 </body>
