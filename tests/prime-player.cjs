@@ -38,7 +38,7 @@ const w=dom.window,d=w.document;const wait=ms=>new Promise(r=>setTimeout(r,ms));
  [...d.querySelectorAll('#menu .focusable')].find(x=>x.textContent==='1080p').click();
  assert(calls.some(x=>x[0]==='track'&&x[1]==='video'&&x[2]==='0:0'));
  w.VitraPrimeStart({mode:'live',title:'Canal Real',program:'Noticiário',epg:[{tag:'AGORA',ini:'08:00',fim:'09:00',nome:'Noticiário',agora:true,pct:50}],items:[{title:'Canal Real'},{title:'Outro Canal'}],index:0});
- assert.equal(calls.filter(x=>x[0]==='ratio').at(-1)[1],'contain','canais mantêm proporção original');
+ assert.equal(calls.filter(x=>x[0]==='ratio').at(-1)[1],'fill','canais devem iniciar esticados');
  assert(d.querySelector('#epgRows').textContent.includes('Noticiário'));assert(!d.querySelector('#epgRows').textContent.includes('Homem-Aranha'));
  assert(!d.querySelector('#sliderLeft, #sliderRight, .vslider'), 'sem controles laterais de brilho ou volume');
  assert(d.querySelector('#headRight').textContent.includes('AO VIVO'));assert(d.querySelector('#clock').textContent.match(/^\d{2}:\d{2}$/));

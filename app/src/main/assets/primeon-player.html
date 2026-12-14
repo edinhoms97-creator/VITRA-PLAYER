@@ -539,7 +539,7 @@ function load(mode, srcUrl){
   $("epgPanel").hidden=(mode!=="live"); state.epgOn=(mode==="live");
   $("progressRow").hidden=(mode==="live");
   buildHead(mode); buildCenter(mode); buildBottom(mode);
-  const ratio=state.loadedMode===mode?state.ratio:(mode==="live"?"contain":"fill");
+  const ratio=state.loadedMode===mode?state.ratio:"fill";
   state.loadedMode=mode; applyRatio(ratio);
   if(!state.progressReady){initProgress();state.progressReady=true;}
   state.setDuration(0);state.paint(0);

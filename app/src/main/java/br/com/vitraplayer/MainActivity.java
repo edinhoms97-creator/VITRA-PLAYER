@@ -656,10 +656,7 @@ public final class MainActivity extends Activity {
         player.setHandleAudioBecomingNoisy(true);
         playerView.setPlayer(player);
         nativePlayerLayer.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
-        try {
-            String mode = new JSONObject(playerContext).optString("mode", "movie");
-            applyNativeRatio("live".equals(mode) ? "contain" : "fill");
-        } catch (Exception ignored) { applyNativeRatio("fill"); }
+        applyNativeRatio("fill");
         nativePlayerLayer.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, oright, ob) -> {
             if (r-l!=oright-ol || b-t!=ob-ot) {
                 if ("43".equals(nativeRatio)) applyNativeRatio("43");
