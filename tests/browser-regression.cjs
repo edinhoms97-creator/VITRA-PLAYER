@@ -63,7 +63,7 @@ let browser;
     await page.setViewportSize(viewport);await page.waitForTimeout(150);
     const box=await page.locator('#player').evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}});
     assert(Math.abs(box.x)<1&&Math.abs(box.y)<1&&Math.abs(box.w-viewport.width)<1&&Math.abs(box.h-viewport.height)<1,JSON.stringify(box));
-    const rects=await prime.locator('#app').evaluate(el=>{const r=s=>{const x=el.querySelector(s).getBoundingClientRect();return {left:x.left,right:x.right,top:x.top,bottom:x.bottom,width:x.width,height:x.height}};return {app:r('#app'),panel:r('#epgPanel'),header:r('#header')}});
+    const rects=await prime.locator('#app').evaluate(el=>{const r=s=>{const x=(el.matches(s)?el:el.querySelector(s)).getBoundingClientRect();return {left:x.left,right:x.right,top:x.top,bottom:x.bottom,width:x.width,height:x.height}};return {app:r('#app'),panel:r('#epgPanel'),header:r('#header')}});
     assert(rects.panel.width<=rects.app.width*.38+1,'EPG deve ficar compacto');assert(rects.panel.left>=rects.app.width*.60,'EPG deve ficar à direita');
     assert(rects.panel.top>=rects.header.bottom-1&&rects.panel.bottom<=rects.app.bottom,'EPG não deve invadir cabeçalho ou sair da tela');
   }
