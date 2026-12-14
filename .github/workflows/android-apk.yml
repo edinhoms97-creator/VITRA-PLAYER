@@ -6,22 +6,29 @@ on:
       - 'downloads/**'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - name: Preparar SDK
+        shell: bash
+        run: |
+          set -o pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;35.0.0" > sdk.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 35 sdk.log); exit 1; }
       - name: Verificar assets
         run: python3 scripts/verify_project.py
       - name: Compilar APK de teste
-        run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace > build.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < <(tail -n 65 build.log); exit 1; }
       - name: Verificar APK
         run: python3 scripts/verify_project.py --apk app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
@@ -29,3 +36,12 @@ jobs:
           name: Vitra-Player-Android-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Disponibilizar APK no ramo atual
+        run: |
+          mkdir -p downloads
+          cp app/build/outputs/apk/debug/app-debug.apk downloads/VITRA-Player-debug.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f downloads/VITRA-Player-debug.apk
+          git commit -m "Add verified VITRA Player debug APK"
+          git push origin HEAD:"$GITHUB_REF_NAME"
