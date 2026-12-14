@@ -27,6 +27,11 @@ async function inspect(expr){
   adb('shell','input','keyevent','DPAD_DOWN');await wait(500);let info=await inspect(`({tag:document.activeElement.tagName,id:document.activeElement.id,action:document.activeElement.dataset.a})`);
   execFileSync('adb',['exec-out','screencap','-p'],{stdio:['ignore',fs.openSync(`artifacts/android-tv/${w}-depois-baixo.png`,'w'),'inherit']});
   assert.equal(info.action,'connect',`DPAD_DOWN: ${JSON.stringify(info)}`);
+  adb('shell','input','keyevent','DPAD_UP');await wait(400);adb('shell','input','keyevent','DPAD_CENTER');await wait(1200);
+  execFileSync('adb',['exec-out','screencap','-p'],{stdio:['ignore',fs.openSync(`artifacts/android-tv/${w}-teclado-por-ok.png`,'w'),'inherit']});
+  adb('shell','input','text','abc');await wait(400);assert.equal(await inspect(`document.querySelector('#password').value`),'abc','teclado deve aceitar texto');
+  adb('shell','input','keyevent','BACK');await wait(500);
+
   console.log('Android TV',w,h,JSON.stringify(data));
  }
  adb('shell','wm','size','reset');adb('shell','wm','density','reset');adb('shell','settings','delete','system','font_scale');
