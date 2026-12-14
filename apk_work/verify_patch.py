@@ -6,7 +6,9 @@ import difflib
 import re
 import zipfile
 
-FINAL = "VITRA-Player-3.0.4-corrigido.apk"
+import os
+
+FINAL = os.environ.get("VITRA_APK", "VITRA-Player-3.0.4-corrigido-v2.apk")
 ORIG = "dropbox/VITRA-Player.apk"
 STANDALONE = "assets-corrigidos"
 
@@ -54,10 +56,15 @@ chk("buildCenter: live play direto, VOD capsula rew/play/ffw",
 print("\n=== 3) EPG compacto ===")
 for nm, s in [("primeon-player.html", pl), ("primePage embutido", emb)]:
     chk("%s: EPG • PROGRAMAÇÃO" % nm, "EPG • PROGRAMAÇÃO" in s)
-    chk("%s: painel 400px / 38vh" % nm,
-        "width:400px;max-width:calc(100% - 24px);max-height:38vh" in s)
-    chk("%s: linhas limitadas a 200px" % nm,
-        "#epgRows{flex:1 1 auto;min-height:0;max-height:200px" in s)
+    chk("%s: painel 400px / 28vh, mais baixo" % nm,
+        "width:400px;max-width:calc(100% - 24px);max-height:28vh;z-index:2" in s
+        and "bottom:68px" in s)
+    chk("%s: linhas limitadas a 150px" % nm,
+        "#epgRows{flex:1 1 auto;min-height:0;max-height:150px" in s)
+    chk("%s: play/pause acima do EPG" % nm,
+        "#centerZone{z-index:4}" in s)
+    chk("%s: EPG ainda mais baixo no mobile" % nm,
+        "@media(max-width:620px){#epgPanel{bottom:52px;max-height:24vh}" in s)
     chk("%s: sem clamp/min/max no painel" % nm,
         not re.search(r"#epgPanel\{[^}]*\b(?:clamp|min|max)\(", s))
 
@@ -102,8 +109,14 @@ logic = ('aria-label="offline"', "heroWallpaper", "activeAccount", "const storag
 touched = [l for _tag, i1, i2, _j1, _j2 in opcodes
            for l in orig.splitlines()[i1:i2] if any(k in l for k in logic)]
 chk("nenhuma linha de logica offline/Hero/login alterada", not touched)
-chk("contagem de #FFFFFF preservada",
-    orig.count("#FFFFFF") == idx.count("#FFFFFF"))
+chk("todas as regras de foco #FFFFFF originais preservadas",
+    all(r in idx for r in [
+        ".shared-panel .navpill.w .tb.on,.shared-dock .di.on,.pl.on:not(.ol){background:#FFFFFF;color:#111;border-color:#FFFFFF}",
+        ".watch-heart,.watch-heart:focus,.six-grid .tvc .fav-button.is-favorite{color:#FFFFFF}",
+        ".shared-dock .di[data-f]:focus,.six-grid [data-f]:focus,.detail-hscroll [data-f]:focus{transform:none;outline:2px solid #FFFFFF;outline-offset:-3px}",
+    ]))
+chk("nenhum #FFFFFF original removido",
+    idx.count("#FFFFFF") >= orig.count("#FFFFFF"))
 hero_wait = re.search(r"#hero \.hero-wait\{[^}]*\}", idx)
 chk("#hero .hero-wait: inset expandido e #FFFFFF mantido",
     bool(hero_wait) and "inset:" not in hero_wait.group(0)

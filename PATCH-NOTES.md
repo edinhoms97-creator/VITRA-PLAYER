@@ -2,7 +2,7 @@
 
 Direct binary patch of the original `/VITRA PLAYER/VITRA-Player.apk`
 (6,941,600 bytes, SHA-256 `6573604071ad519ed36c1bd8b233cd412ea7b87fb4a7795420bfa4510d6ab5b3`).
-Only 2 of the 307 ZIP entries were modified (`assets/index.html`,
+Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 `assets/primeon-player.html`); every DEX, `AndroidManifest.xml`,
 `resources.arsc`, image and resource is byte-for-byte identical to the original.
 
@@ -10,108 +10,139 @@ Only 2 of the 307 ZIP entries were modified (`assets/index.html`,
 
 | File | What it is |
 | --- | --- |
-| `VITRA-Player-3.0.4-corrigido.apk` | Installable, re-signed APK (v1 + v2 + v3) |
+| `VITRA-Player-3.0.4-corrigido-v2.apk` | **Current** release APK (v1 + v2 + v3), **same key as the previous build** |
+| `VITRA-Player-3.0.4-corrigido.apk` | Previous release, kept intact in the repository and in Dropbox |
 | `assets-corrigidos/index.html` | Standalone patched main app |
-| `assets-corrigidos/primeon-player.html` | Standalone patched native-player page |
-| `signing/vitra-release-key.p12` | Signing key used (alias `vitrarelease`, password in `signing/senha-keystore.txt`) |
+| `assets-corrigidos/primeon-player.html` | Standalone patched native/browser player page |
+| `signing/vitra-release-key.p12` | Signing key (alias `vitrarelease`, password in `signing/senha-keystore.txt`) |
 | `signing/certificado.pem` | Public certificate |
-| `apk_work/patch_assets.py` | Asset patcher (idempotent) |
+| `apk_work/patch_assets.py` | Rodada 1 patcher + EPG/loading CSS base |
+| `apk_work/patch_round2.py` | Rodada 2 patcher (Hero, logos, coração, loading, EPG) |
 | `apk_work/build_apk.py` | ZIP rebuild + v1/v2/v3 signer + self-verifier |
-| `apk_work/verify_patch.py` | Acceptance-criteria checker for the final APK |
+| `apk_work/verify_patch.py` | Rodada 1 acceptance checker |
+| `apk_work/verify_round2.py` | Rodada 2 acceptance checker + signature comparison |
 
-## IMPORTANT — installation
+## Installation — update without uninstalling
 
-The original VITRA private key (`CN=VITRA Player Validation Release`) is **not**
-available anywhere in the Dropbox account. This APK is therefore signed with a
-new, purpose-made key (`C=BR, O=VITRA, CN=VITRA Player Patched Release`).
-Android will refuse to install it as an **update** over an existing VITRA
-installation:
+The release is signed with **exactly the same key/certificate** as the previous
+`VITRA-Player-3.0.4-corrigido.apk` build (preserved in the repo and Dropbox)
+(`C=BR, O=VITRA, CN=VITRA Player
+Patched Release`, cert SHA-256
+`a22711fc13cd2c710d6e5a4b758fb20f24cb46d893232906753c057ad51f8983`).
+Package, versionCode and targetSdk are unchanged, so it installs **over the
+previous build as a normal update, preserving the login session and data**.
 
-1. **Uninstall** the current VITRA Player from the device first.
-2. Install `VITRA-Player-3.0.4-corrigido.apk`.
-3. Log in again (uninstalling clears the app's local login data).
-4. Play Protect may warn about an unrecognized developer — choose
-   *More details → Install anyway*.
+> Only if the device still has the **original** factory APK
+> (`CN=VITRA Player Validation Release`) do you need to uninstall it first —
+> that key is not available in the Dropbox account. Play Protect may warn about
+> an unrecognized developer: choose *More details → Install anyway*.
 
-Keep `signing/vitra-release-key.p12`: any future patched build must use the
-same key so it can be installed as an update over this one. `build_apk.py`
-reuses the saved key automatically.
+Keep `signing/vitra-release-key.p12`. `build_apk.py` reuses it automatically,
+so future builds stay updatable.
 
-## What was changed
+---
 
-1. **Legacy WebView `inset` positioning.** All 28 CSS `inset:` declarations in
-   `index.html` and all 8 in each player page were expanded to explicit
-   `top/right/bottom/left`. Old WebViews ignore `inset`, which left overlays,
-   the hero, `#centerZone` and the EPG panel unpositioned. `box-shadow: inset`,
-   `env(safe-area-inset-bottom)` and the JS `safeInsets` / `vitraSetInsets`
-   bridge were deliberately preserved. A legacy-safe
-   `bottom:18px; bottom:max(18px,env(...))` fallback was added.
+# Rodada 2 (this release)
 
-2. **Centered Play / capsule controls.** `#centerZone` now resolves to a real
-   full-bleed flex container on old WebViews, so the live Play button is
-   centered and the VOD/series `back10 / play / forward10` capsule is centered.
-   The capsule spacing no longer depends on flex `gap` (unsupported by old
-   flexbox): it uses `.ctrlCapsule>*+*{margin-left:...}` as in the PRIME ON
-   reference.
+### 1. Same signature / direct update
+`build_apk.py` now loads the saved PKCS#12 key instead of generating a new one.
+Verified: v2 and v3 signer certificates in the new APK are byte-identical to
+the previous build, the same certificate is embedded in the v1 PKCS#7 `.RSA`,
+and `package`/`versionName`/`targetSdk` are unchanged.
 
-3. **Compact `EPG • PROGRAMAÇÃO`.** Card is `400px` wide, `max-height:38vh`,
-   rows capped at `200px`, with `*+*` margins instead of `gap`, and no
-   `clamp()` / `min()` / `max()` in the panel rules.
+### 2. Hero / movie wallpaper — mobile default
+- `heroWallpaper()` no longer emits `hero-poster` / `hero-poster-bg` covers.
+  It renders only the bundled landscape fallback + the real wallpaper.
+- CSS poster overrides removed; Hero background is plain black and the
+  wallpaper is shown **stretched cleanly** (`object-fit:cover`, full bleed).
+- `showHeroImage()` / `applyBackdrop()` now accept any successfully loaded
+  wallpaper (the old `ratio >= 1.4` gate hid many valid images).
+- Wallpaper lookup now uses the **same system as the other screens**:
+  `ensureBackdrop()` → cache `backdrops` → `get_vod_info` → TVMaze/iTunes,
+  wired to the Hero via `data-backdrop-key`.
 
-4. **No brightness/volume UI.** Removed the `#dim` overlay CSS + `<div>` and
-   the dead `sun`/`vol` icon definitions. Native volume plumbing
-   (`playbackSnapshot.volume`, `NATIVE.setVolume`) is untouched.
+### 3. Channel logos — one single mobile logic
+- New `channelLogoURL(info, session)`: resolves `image`, `stream_icon`,
+  `stream_icon_big`, `logo`, `logo_url`, `tvg-logo`, `tvg_logo`, `icon`, etc.,
+  including nested `info`/`movie_data`/`data`/`raw` objects, arrays,
+  protocol-relative URLs, TMDB-relative paths and paths relative to the
+  provider host (previously discarded by `safeURL` on `file://`).
+- `logoFor()` is now a **single implementation** (the duplicate TV override
+  was removed) and always includes `logo(c.logo, c)` as a visible fallback
+  when the provider image is missing or fails.
+- Applied to Xtream live channels and M3U (`tvg-logo` + aliases) at install
+  time, with `raw` kept for re-resolution at render time.
 
-5. **Alternate VOD/series covers before generic art.** New `coverCandidate()`
-   resolves provider cover fields from nested `info` / `movie_data` / `data`
-   objects, arrays, protocol-relative URLs and TMDB-relative paths
-   (`cover`, `cover_big`, `poster`, `stream_icon`, `movie_image`,
-   `backdrop_path`, ...). Wired into VOD mapping, series mapping,
-   `get_series_info()` detail covers and episode thumbnails.
+### 4. Unified heart icon
+`watchHeart()` (Filmes / Séries / Watch List) now uses the same
+`ic("heart", 19, 2.2)` SVG as the channel `fav-button`, with an
+`is-favorite` class for the filled state, instead of the `♥` / `♡` glyphs.
 
-6. **Preserved intentionally:** `• offline`, Hero wallpapers / backdrop
-   helpers, login persistence (`storage`, `accounts`, `activeAccount`) and the
-   white `#FFFFFF` focus ring.
+### 5. Black loading screen + clean controls
+- New black full-screen overlay with a CSS circular spinner in both the app
+  (`#vitra-boot`) and the player (`#bootOverlay`). It stays until the content
+  is actually playing (`playing` / `loadeddata` events, or `VitraPlayback`
+  snapshot for the native player), with a 12 s safety timeout.
+- While loading, `#ui` / controls are hidden (`#app.is-booting`).
+- Covers **channels, movies and series**, on mobile and TV layouts, in both
+  the native WebView player and the iframe browser fallback (`primePage`).
+- Removed the `toast("Proporção: … Esticar")` notice.
+- Removed the `toast("Reproduzindo")` / `toast("Pausado")` texts and the
+  `-10s` / `+10s` labels — play/pause capsule is icon-only.
 
-Both copies of the player were kept in sync — the base64 `primePage` embedded
-in `index.html` (browser fallback) and the standalone `primeon-player.html`
-(native WebView). Their `<style>` blocks are byte-identical after patching.
+### 6. EPG autoplay + centered folder bar
+- `startMini()` no longer waits for the `confirmedGuideChannel` two-click
+  gate: selecting a channel immediately plays it in the panel above the EPG.
+  `ACT.epgselect` was left intact, so the 2nd click still opens the full player.
+- `.epg-folder-row` is now centered (`justify-content:center`) and
+  `.epg-folder` uses `width:100%;box-sizing:border-box;text-align:center`,
+  matching the width of the channel buttons.
 
-## Packaging & signing
+### Extra: EPG panel lower in the channels player
+- `#epgPanel`: `bottom:88px → 68px`, `max-height:38vh → 28vh`,
+  rows `200px → 150px`; on narrow/mobile screens `bottom:52px`,
+  `max-height:24vh`, rows `110px`.
+- `#centerZone{z-index:4}` guarantees the centered play/pause button is never
+  covered by the EPG card.
 
-- Original ZIP order (307 entries), compression methods, flags, timestamps and
-  external attributes preserved; all `STORED` entry data offsets remain
-  4-byte aligned (needed for uncompressed `resources.arsc` on Android 11+).
-- No Zip64, no data descriptors. The APK Signing Block is 4096 bytes with the
-  verity padding pair, matching the original layout.
-- Old v1 `MANIFEST.MF` / `VITRA-TE.SF` / `VITRA-TE.RSA` and the old v2/v3
-  signing block were removed and fully regenerated (304 MANIFEST sections,
-  CRLF, `X-Android-APK-Signed: 2, 3`, detached SHA-256 PKCS#7).
-- v2 signedData carries the `0xbeeff00d` stripping-protection attribute;
-  v3 signer covers API 24–2147483647.
+### Preserved from rodada 1
+`inset` expansion for legacy WebViews, centered Play/capsule, compact
+`EPG • PROGRAMAÇÃO`, no brightness/volume UI, alternate VOD/series covers,
+`• offline`, login persistence and white `#FFFFFF` focus. The standalone and
+embedded player `<style>` blocks remain byte-identical.
 
-### Verification performed
+---
 
-- `unzip -t` — no errors in any of the 307 entries.
-- `apksigtool verify` — `v2 verified`, `v3 verified` (independent verifier).
-- `openssl cms -verify` — detached v1 PKCS#7 over `.SF` verified.
-- Recomputed chunked SHA-256 content digest, RSA signatures over v2/v3
+## Verification performed
+
+- `apksigtool verify` → `v2 verified`, `v3 verified` (independent verifier).
+- `openssl cms -verify` → detached v1 PKCS#7 over `.SF` verified.
+- `build_apk.py` self-check → content digest, RSA signatures over v2/v3
   signedData, certificate/public-key match, all 304 v1 entry digests,
-  4-byte alignment and asset contents — all OK (see `build_apk.py`).
-- `androguard` — package `br.com.vitraplayer`, version `3.0.4` (code 5),
-  minSdk 23, targetSdk 34 unchanged.
-- `acorn` (ES2020) parses all three `<script>` blocks (index, standalone
-  player, embedded `primePage`).
-- `verify_patch.py` — all acceptance criteria (inset, centering, compact EPG,
-  no brightness/volume UI, alternate covers, `• offline` / Hero / login /
-  `#FFFFFF` preservation, app identity, 307-entry ZIP diff) report **OK**.
+  4-byte `STORED` alignment, 4096-byte signing block — all OK.
+- `unzip -t` → no errors in any of the 307 entries.
+- `verify_patch.py` (rodada 1 regression) → **all OK**.
+- `verify_round2.py` (rodada 2 + identical signature) → **all OK**.
+- `androguard` → `br.com.vitraplayer`, `3.0.4`, minSdk 23, targetSdk 34.
+- `acorn` (ES2020) parses all `<script>` blocks in `index.html`,
+  `primeon-player.html` and the embedded base64 `primePage`.
 
 ## Rebuilding
 
 ```bash
-.venv/bin/python apk_work/patch_assets.py   # writes apk_work/patched/assets/
-.venv/bin/python apk_work/build_apk.py      # rebuilds + signs + verifies
+.venv/bin/python apk_work/patch_assets.py    # original APK -> patched assets
+cp apk_work/patched/assets/* assets-corrigidos/
+.venv/bin/python apk_work/build_apk.py       # rebuild + sign (same key) + verify
+.venv/bin/python apk_work/verify_patch.py
+.venv/bin/python apk_work/verify_round2.py
 ```
 
-Requires `cryptography` and `asn1crypto` (for verification) plus the original
-APK at `dropbox/VITRA-Player.apk`. No JDK, apksigner or apktool needed.
+`build_apk.py` writes `VITRA-Player-3.0.4-corrigido-v2.apk` by default; pass
+another filename as the first argument for a future release. The verifiers read
+the same filename by default and accept `VITRA_APK=<file>` as an override.
+`verify_round2.py` compares the signature against
+`VITRA-Player-3.0.4-corrigido.apk` (override with `VITRA_PREV_APK`).
+
+Requires `cryptography`, `asn1crypto`, `apksigtool`, `androguard`, `acorn` and
+the original APK at `dropbox/VITRA-Player.apk` (fetch with the Dropbox
+connector). No JDK, apksigner or apktool needed.

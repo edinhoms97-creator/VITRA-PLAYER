@@ -9,15 +9,15 @@ Reempacota e REASSINA o VITRA-Player.apk diretamente (sem apktool / sem JDK):
   * troca somente assets/index.html e assets/primeon-player.html pelos
     arquivos corrigidos (em apk_work/patched/assets);
   * remove a assinatura antiga (v1: MANIFEST.MF / *.SF / *.RSA; bloco v2/v3)
-    e gera uma nova assinatura v1 (JAR) + v2 (APK Signature Scheme v2)
-    com uma chave efemera propria;
+    e gera uma nova assinatura v1 (JAR) + v2 + v3;
+  * REUTILIZA sempre a chave estavel em signing/vitra-release-key.p12,
+    garantindo que cada build instala por cima da anterior como atualizacao
+    (sem desinstalar e sem perder a sessao);
   * valida tudo ao final (digests v1, assinatura PKCS#7, digest de conteudo
-    v2 e assinatura RSA v2).
+    v2/v3 e assinaturas RSA).
 
-Como a chave original (CN=VITRA Player Validation Release) nao esta
-disponivel, o APK e assinado com chave nova: quem ja tem o app instalado
-precisa DESINSTALAR antes de instalar esta versao. A chave gerada e salva
-em signing/ para que atualizacoes futuras mantenham a mesma assinatura.
+A chave original (CN=VITRA Player Validation Release) nao esta disponivel:
+apenas quem ainda tem o APK de fabrica instalado precisa desinstalar uma vez.
 """
 import base64
 import datetime
@@ -25,6 +25,7 @@ import hashlib
 import os
 import re
 import struct
+import sys
 import zlib
 
 from cryptography import x509
@@ -36,7 +37,10 @@ from cryptography.hazmat.primitives.serialization import pkcs7, pkcs12
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORIG = os.path.join(ROOT, "dropbox", "VITRA-Player.apk")
 PATCHED_ASSETS = os.path.join(ROOT, "apk_work", "patched", "assets")
-FINAL_APK = os.path.join(ROOT, "VITRA-Player-3.0.4-corrigido.apk")
+# Nome do release atual (a build anterior continua intacta no repositorio).
+# Opcional: passe outro caminho/nome como primeiro argumento.
+DEFAULT_RELEASE = "VITRA-Player-3.0.4-corrigido-v2.apk"
+FINAL_APK = os.path.join(ROOT, sys.argv[1] if len(sys.argv) > 1 else DEFAULT_RELEASE)
 SIGN_DIR = os.path.join(ROOT, "signing")
 
 SIG_NAMES = {

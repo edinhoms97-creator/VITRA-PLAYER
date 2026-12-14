@@ -22,6 +22,10 @@ import os
 import re
 import sys
 
+# rodada 2 (Hero, logos, coracao, loading, EPG) vive em modulo separado
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from patch_round2 import patch_index_round2, patch_player_round2  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRACTED = os.path.join(ROOT, "apk_work", "extracted", "assets")
 OUT = os.path.join(ROOT, "apk_work", "patched", "assets")
@@ -86,15 +90,19 @@ def expand_inset(css):
 EPG_START = "/* EPG (modo Canais) */"
 EPG_END = "/* Progresso (Filmes e Séries) */"
 NEW_EPG_CSS = """/* EPG (modo Canais) — cartão compacto, sem brilho/volume e compatível com WebViews antigas */
-#epgPanel{position:absolute;right:24px;bottom:88px;width:400px;max-width:calc(100% - 24px);max-height:38vh;display:flex;flex-direction:column;border-radius:14px;
+#epgPanel{position:absolute;right:24px;bottom:68px;width:400px;max-width:calc(100% - 24px);max-height:28vh;z-index:2;display:flex;flex-direction:column;border-radius:14px;
   background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border:1px solid var(--stroke);overflow:hidden}
+/* Play/pause central sempre acima do cartao do EPG (nunca coberto). */
+#centerZone{z-index:4}
+/* Telas estreitas (mobile): EPG mais baixo e mais baixo ainda em altura. */
+@media(max-width:620px){#epgPanel{bottom:52px;max-height:24vh}#epgRows{max-height:110px}}
 #epgHead{display:flex;flex:none;align-items:center;padding:8px 12px 6px;min-width:0}
 #epgHead>*+*{margin-left:6px}
 .epg-title{font-weight:700;font-size:14px;white-space:nowrap}
 .epg-hint{color:var(--txt-dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .epg-spacer{flex:1}
-#epgRows{flex:1 1 auto;min-height:0;max-height:200px;overflow-y:auto;padding:0 8px 8px;scrollbar-width:thin}
+#epgRows{flex:1 1 auto;min-height:0;max-height:150px;overflow-y:auto;padding:0 8px 8px;scrollbar-width:thin}
 .epg-row{padding:7px 10px;border-radius:10px;font-size:13px;color:var(--txt);cursor:pointer;outline:none}
 .epg-row b{font-weight:700}
 .epg-row:focus{background:rgba(255,255,255,.12);box-shadow:var(--ring)}
@@ -159,7 +167,10 @@ def patch_player(text, label):
     if n_cap2 == 1:
         report.append("capsula: gap responsivo -> margem entre botoes")
 
-    # (d) sanidade: nenhum `inset:` como propriedade restante, box-shadow/env preservados
+    # (d) rodada 2: tela preta com spinner, sem aviso de "esticar", controles limpos
+    text, report = patch_player_round2(text, report)
+
+    # (e) sanidade: nenhum `inset:` como propriedade restante, box-shadow/env preservados
     leftover = re.findall(r"(?<=[;{\n])[ \t]*inset[ \t]*:", text)
     if leftover:
         raise RuntimeError("[%s] ainda ha %d declaracoes inset:" % (label, len(leftover)))
@@ -281,6 +292,9 @@ def patch_index(text):
         raise RuntimeError("ancora episodios nao encontrada (count=%d)" % text.count(ep_old))
     text = text.replace(ep_old, ep_new, 1)
     report.append("episodios: img = coverCandidate(e, ['movie_image'])")
+
+    # --- (3b) rodada 2: Hero, logos, coracao, loading, EPG ---
+    text, report = patch_index_round2(text, report)
 
     # --- (4) verificacao de preservacao ---
     for token, desc in [

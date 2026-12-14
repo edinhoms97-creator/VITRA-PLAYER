@@ -15,3 +15,6 @@ apk_work/ref_spaceglass/
 apk_work/primePage.decoded.html
 apk_work/primePage.recheck.html
 apk_work/player.diff
+
+# Backup local da build anterior (usado so para comparar assinatura)
+apk_work/base/

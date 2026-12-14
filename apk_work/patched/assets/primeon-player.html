@@ -92,15 +92,19 @@ html,body{height:100%;background:#000;overflow:hidden;
 #ui.is-paused #btnPause .l-play{display:block}
 
 /* EPG (modo Canais) — cartão compacto, sem brilho/volume e compatível com WebViews antigas */
-#epgPanel{position:absolute;right:24px;bottom:88px;width:400px;max-width:calc(100% - 24px);max-height:38vh;display:flex;flex-direction:column;border-radius:14px;
+#epgPanel{position:absolute;right:24px;bottom:68px;width:400px;max-width:calc(100% - 24px);max-height:28vh;z-index:2;display:flex;flex-direction:column;border-radius:14px;
   background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border:1px solid var(--stroke);overflow:hidden}
+/* Play/pause central sempre acima do cartao do EPG (nunca coberto). */
+#centerZone{z-index:4}
+/* Telas estreitas (mobile): EPG mais baixo e mais baixo ainda em altura. */
+@media(max-width:620px){#epgPanel{bottom:52px;max-height:24vh}#epgRows{max-height:110px}}
 #epgHead{display:flex;flex:none;align-items:center;padding:8px 12px 6px;min-width:0}
 #epgHead>*+*{margin-left:6px}
 .epg-title{font-weight:700;font-size:14px;white-space:nowrap}
 .epg-hint{color:var(--txt-dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .epg-spacer{flex:1}
-#epgRows{flex:1 1 auto;min-height:0;max-height:200px;overflow-y:auto;padding:0 8px 8px;scrollbar-width:thin}
+#epgRows{flex:1 1 auto;min-height:0;max-height:150px;overflow-y:auto;padding:0 8px 8px;scrollbar-width:thin}
 .epg-row{padding:7px 10px;border-radius:10px;font-size:13px;color:var(--txt);cursor:pointer;outline:none}
 .epg-row b{font-weight:700}
 .epg-row:focus{background:rgba(255,255,255,.12);box-shadow:var(--ring)}
@@ -171,6 +175,14 @@ html.tv-safe #toast{bottom:calc(5% + 112px)}
 .ctrlCapsule>*+*{margin-left:14px}
 .ctrlCapsule{padding:10px 18px}
 @media(max-width:620px){#header{padding:9px 12px;gap:7px}#header .btn{padding:7px 10px;font-size:11px}#brand{font-size:14px}#ctx,.meta{font-size:11px}#headRight{gap:5px}.live-quality{font-size:10px;padding:3px 6px}#bottomBar{padding:10px 12px}#bottomBar .btn{font-size:10px;padding:7px 10px;gap:5px}#bottomLeft,#bottomRight{gap:7px}.roundCtrl.big{width:64px;height:64px}}
+
+/* === Rodada 2: tela preta + circulo de loading ate o conteudo entrar === */
+#bootOverlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center}
+#bootOverlay[hidden]{display:none!important}
+.boot-spinner{width:56px;height:56px;border:4px solid rgba(255,255,255,.18);border-top-color:#FFFFFF;border-radius:50%;animation:boot-spin .9s linear infinite}
+@keyframes boot-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+#app.is-booting #ui,#app.is-booting #menuLayer{visibility:hidden;opacity:0}
+
 </style>
 </head>
 <body>
@@ -222,6 +234,7 @@ html.tv-safe #toast{bottom:calc(5% + 112px)}
 
   <div id="menuLayer"><div id="menu"></div></div>
   <div id="toast"></div>
+  <div id="bootOverlay"><div class="boot-spinner"></div></div>
 </div>
 <script>
 (function() {
@@ -329,7 +342,7 @@ html.tv-safe #toast{bottom:calc(5% + 112px)}
     if (m === "live") {
       z.innerHTML = '<button id="btnPause" class="roundCtrl big focusable" tabindex="-1" aria-label="Reproduzir ou pausar"><span class="ic-pause">' + ICONS.pause + '</span><span class="ic-play">' + ICONS.play + "</span></button>";
     } else {
-      z.innerHTML = '<div class="ctrlCapsule"><button id="btnRew" class="roundCtrl focusable" tabindex="-1">' + ICONS.rew + '<span>-10s</span></button><button id="btnPause" class="roundCtrl big focusable" tabindex="-1" aria-label="Reproduzir ou pausar"><span class="ic-pause">' + ICONS.pause + '</span><span class="ic-play">' + ICONS.play + '</span></button><button id="btnFfw" class="roundCtrl focusable" tabindex="-1">' + ICONS.ffw + "<span>+10s</span></button></div>";
+      z.innerHTML = '<div class="ctrlCapsule"><button id="btnRew" class="roundCtrl focusable" tabindex="-1">' + ICONS.rew + '</button><button id="btnPause" class="roundCtrl big focusable" tabindex="-1" aria-label="Reproduzir ou pausar"><span class="ic-pause">' + ICONS.pause + '</span><span class="ic-play">' + ICONS.play + '</span></button><button id="btnFfw" class="roundCtrl focusable" tabindex="-1">' + ICONS.ffw + "</button></div>";
     }
     $("btnPause").addEventListener("click", togglePlay);
     const r = $("btnRew"), f = $("btnFfw");
@@ -492,7 +505,6 @@ html.tv-safe #toast{bottom:calc(5% + 112px)}
       v.style.maxWidth = "none";
       v.style.objectFit = RATIOS[id];
     }
-    toast("Proporção: " + { contain: "Conter", cover: "Preencher", fill: "Esticar", "43": "4:3" }[id]);
   }
   const element = $("video");
   const vid = NATIVE ? {
@@ -530,11 +542,11 @@ html.tv-safe #toast{bottom:calc(5% + 112px)}
       vid.play().catch(() => {
       });
       ui.classList.remove("is-paused");
-      toast("Reproduzindo");
+      
     } else {
       vid.pause();
       ui.classList.add("is-paused");
-      toast("Pausado");
+      
     }
   }
   function seekBy(s) {
@@ -892,6 +904,57 @@ html.tv-safe #toast{bottom:calc(5% + 112px)}
       VitraPrimeStart(e.data.data);
     }
   });
+})();
+</script>
+<script>
+/* Rodada 2: tela preta com circulo de loading ate o conteudo entrar de fato.
+   Cobre canais, filmes e series, no mobile e nas telas de TV. */
+(function () {
+  "use strict";
+  var ov = document.getElementById("bootOverlay"), root = document.getElementById("app");
+  var done = false, timer = 0;
+  function show() {
+    done = false;
+    if (ov) ov.hidden = false;
+    if (root) root.classList.add("is-booting");
+    clearTimeout(timer);
+    timer = setTimeout(hide, 12000);
+  }
+  function hide() {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    if (ov) ov.hidden = true;
+    if (root) root.classList.remove("is-booting");
+  }
+  timer = setTimeout(hide, 12000);
+  /* player nativo: a bridge chama window.VitraPrimeStart */
+  var start = window.VitraPrimeStart;
+  if (typeof start === "function") {
+    window.VitraPrimeStart = function (d) { show(); return start(d); };
+  }
+  /* player em iframe: o IIFE recebe a mensagem vitra-player-start */
+  window.addEventListener("message", function (e) {
+    if (e.source === window.parent && e.data && e.data.type === "vitra-player-start") show();
+  });
+  var v = document.getElementById("video");
+  if (v) {
+    v.addEventListener("playing", hide);
+    v.addEventListener("loadeddata", hide);
+    v.addEventListener("error", hide);
+  }
+  /* player nativo nao dispara eventos no <video>: usa o snapshot da bridge */
+  var tick = setInterval(function () {
+    try {
+      var b = window.VitraPlayback;
+      if (b && typeof b.snapshot === "function") {
+        var s = JSON.parse(b.snapshot());
+        if (s && !s.paused) hide();
+      } else if (v && !v.paused && v.readyState >= 2) hide();
+    } catch (err) {}
+    if (done) clearInterval(tick);
+  }, 500);
+  window.VitraBootHide = hide;
 })();
 </script>
 </body>
