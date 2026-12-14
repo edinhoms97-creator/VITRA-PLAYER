@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,6 +13,7 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.TextureView;
 import android.view.WindowManager;
 import android.view.WindowInsets;
 import android.view.DisplayCutout;
@@ -61,6 +63,9 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private FrameLayout nativePlayerLayer;
     private ExoPlayer player;
+    private FrameLayout miniLayer;
+    private ExoPlayer miniPlayer;
+    private String miniAddress;
     private final ExecutorService network = Executors.newFixedThreadPool(4);
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean destroyed;
@@ -248,6 +253,18 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> openNativePlayer(uri, title));
         }
 
+        /** CSS-pixel coordinates are from getBoundingClientRect in the packaged WebView. */
+        @JavascriptInterface
+        public void playMini(String address, double x, double y, double width, double height) {
+            Uri uri = checkedNetworkUri(address);
+            if (uri == null || (Double.isNaN(x) || Double.isInfinite(x)) || (Double.isNaN(y) || Double.isInfinite(y))
+                    || (Double.isNaN(width) || Double.isInfinite(width)) || (Double.isNaN(height) || Double.isInfinite(height)) || width <= 0 || height <= 0) return;
+            runOnUiThread(() -> openMini(uri, address, x, y, width, height));
+        }
+
+        @JavascriptInterface
+        public void stopMini() { runOnUiThread(MainActivity.this::closeMini); }
+
         @JavascriptInterface
         public void clearWebCache() {
             runOnUiThread(() -> { if (!destroyed && webView != null) webView.clearCache(true); });
@@ -392,7 +409,72 @@ public final class MainActivity extends Activity {
                 && uri.getHost() != null && !uri.getHost().isEmpty() ? uri : null;
     }
 
+    private void openMini(Uri uri, String address, double x, double y, double width, double height) {
+        if (destroyed || webView == null || nativePlayerLayer != null || customView != null) return;
+        float density = getResources().getDisplayMetrics().density;
+        int w = Math.max(1, Math.round((float) width * density));
+        int h = Math.max(1, Math.round((float) height * density));
+        FrameLayout.LayoutParams position = new FrameLayout.LayoutParams(w, h);
+        position.leftMargin = Math.round((float) x * density);
+        position.topMargin = Math.round((float) y * density);
+        if (miniPlayer == null || !address.equals(miniAddress)) {
+            closeMini();
+            miniAddress = address;
+            miniLayer = new FrameLayout(this);
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(Color.BLACK);
+            background.setCornerRadius(10 * density);
+            miniLayer.setBackground(background);
+            miniLayer.setClipToOutline(true);
+            miniLayer.setFocusable(false);
+            miniLayer.setClickable(false);
+            TextureView texture = new TextureView(this);
+            texture.setFocusable(false);
+            miniLayer.addView(texture, new FrameLayout.LayoutParams(-1, -1));
+            TextView live = new TextView(this);
+            live.setText("AO VIVO");
+            live.setTextColor(Color.BLACK);
+            live.setTextSize(11);
+            live.setPadding(Math.round(6*density), Math.round(2*density), Math.round(6*density), Math.round(2*density));
+            GradientDrawable badge = new GradientDrawable();
+            badge.setColor(Color.WHITE);
+            badge.setCornerRadius(5*density);
+            live.setBackground(badge);
+            FrameLayout.LayoutParams badgePosition = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+            badgePosition.setMargins(0, Math.round(6*density), Math.round(6*density), 0);
+            miniLayer.addView(live, badgePosition);
+            root.addView(miniLayer, position);
+            miniPlayer = new ExoPlayer.Builder(this).build();
+            miniPlayer.setHandleAudioBecomingNoisy(true);
+            miniPlayer.setVolume(1f);
+            miniPlayer.setVideoTextureView(texture);
+            miniPlayer.addListener(new Player.Listener() {
+                @Override public void onPlayerError(PlaybackException error) {
+                    if (!destroyed) notifyUser("Não foi possível abrir o canal no mini player. Verifique a rede e o formato.");
+                }
+            });
+            miniPlayer.setMediaItem(MediaItem.fromUri(uri));
+            miniPlayer.prepare();
+            miniPlayer.play();
+        } else if (miniLayer != null) {
+            miniLayer.setLayoutParams(position);
+        }
+    }
+
+    private void closeMini() {
+        if (miniPlayer != null) { miniPlayer.release(); miniPlayer = null; }
+        if (miniLayer != null) { root.removeView(miniLayer); miniLayer = null; }
+        miniAddress = null;
+    }
+
+    private void resumeMiniIfVisible() {
+        if (!destroyed && webView != null && nativePlayerLayer == null && customView == null) {
+            webView.evaluateJavascript("if(window.vitraResumeMini)window.vitraResumeMini();", null);
+        }
+    }
+
     private void openNativePlayer(Uri uri, String title) {
+        closeMini();
         closeNativePlayer();
         nativePlayerLayer = new FrameLayout(this);
         nativePlayerLayer.setBackgroundColor(Color.BLACK);
@@ -453,6 +535,7 @@ public final class MainActivity extends Activity {
             webView.setVisibility(View.VISIBLE);
             webView.requestFocus();
         }
+        resumeMiniIfVisible();
     }
 
     private void notifyUser(String message) {
@@ -481,8 +564,15 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        closeMini();
         if (player != null) player.pause();
         super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resumeMiniIfVisible();
     }
 
     @Override
@@ -502,6 +592,7 @@ public final class MainActivity extends Activity {
             fileCallback = null;
         }
         hideCustomView();
+        closeMini();
         closeNativePlayer();
         if (webView != null) {
             webView.removeJavascriptInterface("VitraAndroid");

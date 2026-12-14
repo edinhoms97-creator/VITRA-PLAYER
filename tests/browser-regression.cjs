@@ -35,6 +35,17 @@ let browser;
   const positions = await page.evaluate(() => ({ recent: document.querySelector('.rc').getBoundingClientRect().right,
     hero: document.querySelector('#hero').getBoundingClientRect().left }));
   assert(positions.recent < positions.hero, 'canais recentes devem ficar à esquerda do hero');
+  // A remote can reach the season and horizontally scroll to any rendered episode.
+  await page.evaluate(() => go('series'));
+  await page.locator('#sgrid .scard').first().click();
+  await page.waitForTimeout(450);
+  await page.keyboard.press('ArrowDown'); assert.equal(await page.evaluate(() => document.activeElement.dataset.a), 'season');
+  await page.keyboard.press('ArrowDown'); assert(await page.evaluate(() => document.activeElement.classList.contains('ep')));
+  const firstEpisode = await page.evaluate(() => document.activeElement.dataset.k);
+  await page.keyboard.press('ArrowRight'); assert.notEqual(await page.evaluate(() => document.activeElement.dataset.k), firstEpisode);
+  const episodeVisibility=await page.evaluate(() => { const e=document.activeElement.getBoundingClientRect(), s=document.querySelector('#s-sdetail .detail-scroll').getBoundingClientRect(); return { top:e.top, bottom:e.bottom, scrollTop:s.top, scrollBottom:s.bottom }; });
+  assert(episodeVisibility.top>=episodeVisibility.scrollTop-2 && episodeVisibility.bottom<=episodeVisibility.scrollBottom+2, JSON.stringify(episodeVisibility));
+  await page.evaluate(() => go('home'));
   const gridColumns = [];
   for (const viewport of [{width:1280,height:720}, {width:1600,height:720}, {width:2000,height:720}]) {
     await page.setViewportSize(viewport); await page.waitForTimeout(450);

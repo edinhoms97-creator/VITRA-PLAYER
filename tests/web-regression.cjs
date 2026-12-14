@@ -29,8 +29,8 @@ const dom = new JSDOM(html, {
         });
       }
       const channels = Array.from({ length: 180 }, (_, i) => ({ stream_id: i + 1, name: `Canal ${i}`, category_id: '1' }));
-      const movies = Array.from({ length: 90 }, (_, i) => ({ stream_id: i + 1, name: `Filme ${i}`, category_id: '2' }));
-      const series = Array.from({ length: 90 }, (_, i) => ({ series_id: i + 1, name: `Série ${i}`, category_id: '3' }));
+      const movies = Array.from({ length: 90 }, (_, i) => ({ stream_id: i + 1, name: `Filme ${i}`, category_id: '2', rating: i===0?'4':'0', rating_5based: i===1?'4.9':'0', added: String(1700000000+i) }));
+      const series = Array.from({ length: 90 }, (_, i) => ({ series_id: i + 1, name: `Série ${i}`, category_id: '3', rating: i===1?'9':'1', last_modified: String(1700000000+i) }));
       const data = action === 'get_live_streams' ? channels : action === 'get_live_categories' ? [{ category_id: '1', category_name: 'TV' }]
         : action === 'get_vod_streams' ? movies : action === 'get_vod_categories' ? [{ category_id: '2', category_name: 'Drama' }]
         : action === 'get_series' ? series : action === 'get_series_categories' ? [{ category_id: '3', category_name: 'Drama' }]
@@ -60,6 +60,8 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   d.querySelector('#user').value = 'teste'; d.querySelector('#password').value = 'senha';
   click('[data-a=connect]'); await delay(250);
   assert.equal(screen(), 's-home', 'login simulado falhou');
+  assert(d.querySelector('#hero').textContent.includes('Filme 1'), 'Home deve priorizar a maior nota, inclusive rating_5based');
+  assert(d.querySelector('#hero').textContent.includes('9.8'));
   const recent = d.querySelector('.rc'), hero = d.querySelector('#hero');
   assert(recent && hero && recent.parentElement.style.left === '28px', 'canais precisam permanecer à esquerda');
   const shell = () => d.querySelector('.screen.on > .shared-panel');
@@ -85,6 +87,11 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.equal(d.querySelector('.screen.on .shared-dock .di.on').dataset.v, 'settings');
   assert.equal(d.querySelectorAll('.screen.on .navpill [data-v=settings]').length, 0);
   w.go('watch'); assert(d.querySelector('#whead .pl').textContent.startsWith('Watch List'), 'Watch List deve ser a primeira pasta');
+  w.go('movies'); assert(d.querySelector('#mgrid .mcard').textContent.includes('Filme 1'));
+  click('#mpills [data-a=sort][data-v=az]'); assert(d.querySelector('#mgrid .mcard').textContent.includes('Filme 0'));
+  click('#mpills [data-a=sort][data-v=recent]'); assert(d.querySelector('#mgrid .mcard').textContent.includes('Filme 89'));
+  w.go('series'); assert(d.querySelector('#sgrid .scard').textContent.includes('Série 1'));
+  click('#spills [data-a=sort][data-v=recent]'); assert(d.querySelector('#sgrid .scard').textContent.includes('Série 89'));
   w.go('movies'); click('#mgrid .mcard'); assert.equal(screen(), 's-mdetail');
   assert.equal(shell().getAttribute('style'), reference); assert.equal(d.querySelector('.screen.on .shared-dock .on').dataset.v, 'movies');
   w.go('movies'); click('#mgrid .watch-heart');
@@ -101,7 +108,14 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   click('#tvgrid .fav-button'); click('#tvpills [data-v=Favoritos]');
   assert.equal(d.querySelectorAll('#tvpills .pl').length, 1, 'favoritos devem ter apenas um filtro');
   assert.equal(d.querySelectorAll('#tvgrid .tvc').length, 1, 'favoritos devem conter apenas canais selecionados');
-  click('#tvgrid .tvc'); assert.equal(screen(), 's-epg'); assert.equal(shell().getAttribute('style'), reference); w.vitraNativeBack();
+  const mini = []; w.VitraAndroid = { playMini: (...args) => mini.push(['play', ...args]), stopMini: () => mini.push(['stop']), play: (...args) => mini.push(['full', ...args]) };
+  click('#tvgrid .tvc'); await delay(70); assert.equal(screen(), 's-epg'); assert.equal(shell().getAttribute('style'), reference);
+  assert(d.querySelector('#epg-video-box') && d.querySelector('#eright .mini .chip').textContent === 'AO VIVO');
+  assert(mini.some(x=>x[0]==='play'), 'mini player deve iniciar com stream real');
+  click('#eright .mini'); assert(mini.some(x=>x[0]==='full'), 'abrir player principal');
+  assert(mini.findLastIndex(x=>x[0]==='stop') < mini.findLastIndex(x=>x[0]==='full'), 'mini deve parar antes do player principal');
+  w.vitraNativeBack(); assert.equal(screen(), 's-tv');
+
   click('.screen.on .shared-dock [data-v=settings]'); w.vitraNativeBack(); assert.equal(screen(), 's-tv');
   w.go('series'); assert.equal(d.querySelectorAll('#sgrid .scard').length, 50, 'séries devem renderizar em lotes');
   click('#sgrid .scard'); await delay(20);
