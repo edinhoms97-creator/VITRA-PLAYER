@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.com.vitraplayer'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.com.vitraplayer'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '3.0.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+}
+
+def verifyWebAssets = tasks.register('verifyWebAssets') {
+    group = 'verification'
+    description = 'Confere se o HTML completo e atualizado será incluído no APK.'
+    inputs.files(rootProject.file('index.html'), file('src/main/assets/index.html'))
+    doLast {
+        def source = rootProject.file('index.html')
+        def asset = file('src/main/assets/index.html')
+        if (!source.isFile() || !asset.isFile() || asset.length() < 100_000 ||
+                !java.util.Arrays.equals(source.bytes, asset.bytes)) {
+            throw new GradleException('O asset index.html está ausente, incompleto ou difere do HTML da raiz. Copie index.html para app/src/main/assets/index.html.')
+        }
+        def html = asset.getText('UTF-8')
+        if (html.count('data:image/jpeg;base64,') < 2 || !html.contains('LOGIN XTREAM CODES')) {
+            throw new GradleException('O asset não contém o HTML e as imagens incorporadas esperados.')
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn verifyWebAssets }
+
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
+    implementation 'androidx.media3:media3-ui:1.5.1'
+}
