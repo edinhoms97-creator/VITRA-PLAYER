@@ -41,9 +41,9 @@ const init=()=>{
   const inside=async sel=>{const r=await page.locator(sel).boundingBox();assert(r&&r.x>=view.width*.05-3&&r.y>=view.height*.05-3&&r.x+r.width<=view.width*.95+3&&r.y+r.height<=view.height*.95+3,`${sel}: ${JSON.stringify(r)}`)};
   await capture('01-login');await inside('#s-login .login-panel');
   // Keyboard-only entry; no real provider or user credentials are used.
-  await page.evaluate(()=>focusEl(document.querySelector('#host')));await page.keyboard.insertText('https://fixture.invalid');
-  await page.keyboard.press('ArrowDown');assert.equal(await page.evaluate(()=>document.activeElement.id),'user');await page.keyboard.insertText('conta-teste');
-  await page.keyboard.press('ArrowDown');assert.equal(await page.evaluate(()=>document.activeElement.id),'password');await page.keyboard.insertText('senha-teste');
+  await page.evaluate(()=>focusEl(document.querySelector('#host')));await page.keyboard.press('Enter');await page.keyboard.insertText('https://fixture.invalid');
+  await page.keyboard.press('ArrowDown');assert.equal(await page.evaluate(()=>document.activeElement.id),'user');await page.keyboard.press('Enter');await page.keyboard.insertText('conta-teste');
+  await page.keyboard.press('ArrowDown');assert.equal(await page.evaluate(()=>document.activeElement.id),'password');await page.keyboard.press('Enter');await page.keyboard.insertText('senha-teste');
   await page.keyboard.press('ArrowDown');assert.equal(await page.evaluate(()=>document.activeElement.dataset.a),'connect');await page.keyboard.press('Enter');
   await page.waitForFunction(()=>state.screen==='home'&&app.mode==='xtream');await page.waitForTimeout(500);
   await page.reload();await page.locator('#launch-splash').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>state.screen),'home','sessão simulada não restaurou');

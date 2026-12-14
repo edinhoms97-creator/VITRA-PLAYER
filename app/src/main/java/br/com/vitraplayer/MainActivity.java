@@ -119,7 +119,6 @@ public final class MainActivity extends Activity {
     private final Set<Integer> cancelledFetches = Collections.newSetFromMap(new ConcurrentHashMap<Integer, Boolean>());
     private int safeLeft, safeTop, safeRight, safeBottom;
     private boolean tvLayout;
-    private boolean keyboardRequested;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -243,12 +242,7 @@ public final class MainActivity extends Activity {
     }
 
     private void configureWebView() {
-        webView = new WebView(this) {
-            @Override public boolean onCheckIsTextEditor() {
-                // Android TV's IME otherwise appears merely by moving focus to an input.
-                return (!tvLayout || keyboardRequested) && super.onCheckIsTextEditor();
-            }
-        };
+        webView = new WebView(this);
         webView.setBackgroundColor(Color.BLACK);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
@@ -378,7 +372,6 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void openKeyboard() {
             runOnUiThread(() -> {
                 if (webView == null) return;
-                keyboardRequested = true;
                 webView.requestFocus();
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (imm != null) { imm.restartInput(webView); imm.showSoftInput(webView, InputMethodManager.SHOW_IMPLICIT); }
@@ -386,7 +379,6 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void closeKeyboard() {
             runOnUiThread(() -> {
-                keyboardRequested = false;
                 if (webView == null) return;
                 InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (imm != null) imm.hideSoftInputFromWindow(webView.getWindowToken(), 0);
