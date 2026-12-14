@@ -62,7 +62,8 @@ const init=()=>{
   await page.evaluate(()=>{app.favs=[CH[0].id];ACT.go({dataset:{v:'favorites'}})});await page.waitForTimeout(150);assert.equal(await page.locator('#tvgrid .tvc').count(),1);assert.equal(await page.locator('#s-tv .navpill .tb.on').getAttribute('data-v'),'favorites');assert.equal(await page.locator('#s-tv .dock .di.on').getAttribute('data-v'),'favorites');assert(await page.locator('#s-tv .navpill').evaluate(n=>{const t=[...n.querySelectorAll('.tb')].map(e=>e.getBoundingClientRect());return t.every((r,i)=>!i||r.left>=t[i-1].right-4)}),'abas favoritos sobrepostas');await capture('03-favoritos');
   await page.evaluate(()=>{ACT.go({dataset:{v:'tv'}});focusEl(document.querySelector('#tvgrid .tvc'))});let f=await focused();assert(f.shadow.includes('255, 255, 255'),JSON.stringify(f));await capture('04-tv-foco');
   await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>state.screen),'epg');await page.waitForTimeout(350);
-  assert(await page.evaluate(()=>__tvEvents.some(e=>e[0]==='mini')),'mini player não solicitado');
+  assert(!await page.evaluate(()=>__tvEvents.some(e=>e[0]==='mini')),'EPG não deve iniciar vídeo ao navegar');
+  await page.keyboard.press('Enter');await page.waitForTimeout(100);assert(await page.evaluate(()=>__tvEvents.some(e=>e[0]==='mini')),'mini deve iniciar após seleção');
   assert.equal(await page.locator('#eright .epg-live-label').textContent(),'AO VIVO');assert.equal(await page.locator('#eright .srow p').first().textContent(),'Exemplo de programação');assert.equal(await page.locator('#eright .epg-selected-logo img').count(),1);
   await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>document.activeElement.dataset.k),'mini');await page.keyboard.press('ArrowDown');assert(await page.evaluate(()=>document.activeElement.classList.contains('srow')));await capture('05-epg');
   // The native bridge is deliberately removed so the embedded HTML player can be rendered in Chromium.

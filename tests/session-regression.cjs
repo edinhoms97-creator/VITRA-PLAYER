@@ -24,7 +24,7 @@ function open(seed,{failure=false,hang=false}={}){
  let t=open({accounts:[account],activeAccount:active});await wait(250);
  assert.equal(t.d.querySelector('.screen.on').id,'s-home','reabrir deve autenticar e abrir Home');
  assert.equal(t.w.eval('app.mode'),'xtream');assert.equal(t.w.eval('app.session.user'),'conta');
- assert.equal(t.d.querySelector('#topbar .st b').textContent,'CONECTADO');assert(t.d.querySelector('#topbar .st').classList.contains('status-connected'));
+ assert.equal(t.d.querySelector('#topbar .st b').textContent,'ONLINE');assert(t.d.querySelector('#topbar .st').classList.contains('status-connected'));
  await wait(750);assert(t.d.querySelector('#launch-splash').hidden,'splash deve desaparecer');
  t.w.go('settings');const logout=t.d.querySelector('[data-a=disconnect]');assert(logout);logout.click();
  assert.equal(t.d.querySelector('.screen.on').id,'s-login');assert.equal(JSON.parse(t.w.localStorage.getItem('vitra.activeAccount')).isLoggedIn,false);

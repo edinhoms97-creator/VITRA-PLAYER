@@ -119,6 +119,7 @@ public final class MainActivity extends Activity {
     private final Set<Integer> cancelledFetches = Collections.newSetFromMap(new ConcurrentHashMap<Integer, Boolean>());
     private int safeLeft, safeTop, safeRight, safeBottom;
     private boolean tvLayout;
+    private volatile boolean remoteNavigationDetected;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -218,7 +219,9 @@ public final class MainActivity extends Activity {
     private boolean isTelevision() {
         UiModeManager mode = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
         return (mode != null && mode.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION)
-                || getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+                || getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                || !getPackageManager().hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+                || remoteNavigationDetected;
     }
 
     private void updatePlayerOverlayInsets() {
@@ -664,6 +667,7 @@ public final class MainActivity extends Activity {
             }
         });
         playerOverlay = new WebView(this);
+        if (Build.VERSION.SDK_INT >= 26) playerOverlay.setDefaultFocusHighlightEnabled(false);
         playerOverlay.setBackgroundColor(Color.TRANSPARENT);
         playerOverlay.getSettings().setJavaScriptEnabled(true);
         playerOverlay.getSettings().setMediaPlaybackRequiresUserGesture(false);
@@ -818,6 +822,15 @@ public final class MainActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        int key = event.getKeyCode();
+        // Some Android projectors report a phone UI despite using a remote.
+        if (!remoteNavigationDetected && event.getAction() == KeyEvent.ACTION_DOWN
+                && (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN
+                || key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT
+                || key == KeyEvent.KEYCODE_DPAD_CENTER)) {
+            remoteNavigationDetected = true;
+            if (webView != null) webView.evaluateJavascript("if(window.vitraRemoteDetected)window.vitraRemoteDetected();", null);
+        }
         // WebView versions differ in whether TV remotes map the center button to Enter.
         if (customView == null && nativePlayerLayer == null && tvLayout && webView != null
                 && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) {

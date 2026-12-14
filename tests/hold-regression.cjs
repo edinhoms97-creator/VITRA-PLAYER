@@ -1,0 +1,33 @@
+// Checks short and long presses on channel and poster cards without a provider.
+const {chromium}=require('playwright-core');
+const {pathToFileURL}=require('url');
+const path=require('path'),assert=require('assert');
+let browser;
+(async()=>{
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(pathToFileURL(path.resolve('index.html')).href);
+ await page.locator('#launch-splash').waitFor({state:'hidden'});
+ await page.evaluate(()=>{tvPreference='on';syncTvLayout();ACT.demo();app.favs=[];state.wl=[];syncWatch();go('tv');focusEl(document.querySelector('#tvgrid .tvc'))});
+ await page.keyboard.down('Enter');await page.waitForTimeout(800);await page.keyboard.up('Enter');
+ assert.equal(await page.evaluate(()=>state.screen),'tv','segurar não deve abrir canal');
+ assert.equal(await page.evaluate(()=>app.favs.length),1,'canal deve ser favoritado');
+ assert.equal(await page.locator('#tvgrid .fav-button').first().getAttribute('aria-pressed'),'true');
+ await page.keyboard.down('Enter');await page.waitForTimeout(800);await page.keyboard.up('Enter');
+ assert.equal(await page.evaluate(()=>app.favs.length),1,'segurar novamente não deve desfavoritar');
+ await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>state.screen),'epg','clique curto deve abrir canal');
+ const beforeFolder=await page.evaluate(()=>state.ch.cat);await page.keyboard.press('ArrowUp');assert.equal(await page.evaluate(()=>document.activeElement.dataset.k),'epg-folder');await page.keyboard.press('ArrowRight');assert.notEqual(await page.evaluate(()=>state.ch.cat),beforeFolder,'seta direita deve trocar a pasta');await page.keyboard.press('ArrowLeft');assert.equal(await page.evaluate(()=>state.ch.cat),beforeFolder,'seta esquerda deve voltar à pasta');
+ assert.equal(await page.evaluate(()=>new Set(DEMO_HERO_IMAGES).size),4);await page.evaluate(()=>go('home'));const firstImage=await page.locator('#hero .landscape-img').getAttribute('src');await page.evaluate(()=>advanceHero(1));assert.notEqual(await page.locator('#hero .landscape-img').getAttribute('src'),firstImage,'wallpaper de demonstração deve mudar');
+ const schedule=await page.evaluate(()=>{const now=Date.now();const c=CH[0];c.epgId='long-guide';app.xml[c.epgId]=Array.from({length:80},(_,i)=>({start:now+i*3600000,end:now+(i+1)*3600000,n:'Programa '+i}));return channelSchedule(c)});assert(schedule.length>20&&schedule.length<=72,'guia deve exibir até 3 dias, sem limite de 20 programas');
+ await page.evaluate(()=>{go('movies');focusEl(document.querySelector('#mgrid .mcard'))});
+ await page.keyboard.down('Enter');await page.waitForTimeout(800);await page.keyboard.up('Enter');
+ assert.equal(await page.evaluate(()=>state.screen),'movies');assert.equal(await page.evaluate(()=>state.wl.length),1,'segurar filme adiciona à Watch List');
+ await page.evaluate(()=>{go('series');focusEl(document.querySelector('#sgrid .scard'))});
+ const card=page.locator('#sgrid .scard').first();const rect=await card.boundingBox();
+ await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await page.mouse.down();await page.waitForTimeout(800);await page.mouse.up();
+ assert.equal(await page.evaluate(()=>state.screen),'series','segurar com ponteiro não deve abrir a série');assert.equal(await page.evaluate(()=>state.wl.length),2,'segurar série adiciona à Watch List');
+ await page.evaluate(()=>go('watch'));assert.equal(await page.locator('#wgrid .wcard').count(),2);
+ const refreshCount=await page.evaluate(async()=>{let count=0;const saved=refreshData;refreshData=async()=>{count++};app.mode='xtream';app.loading=false;storage.set('playlistRefreshAt',Date.now());await maybeRefreshPlaylist();storage.set('playlistRefreshAt',Date.now()-3*86400000-1);await maybeRefreshPlaylist();refreshData=saved;return count});assert.equal(refreshCount,1,'atualização automática deve respeitar três dias');
+ assert.deepEqual(errors,[]);await browser.close();console.log('OK: pressão curta e longa, favoritos e Watch List.');
+})().catch(async e=>{console.error(e);if(browser)await browser.close();process.exitCode=1});

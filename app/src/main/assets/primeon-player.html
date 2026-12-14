@@ -21,6 +21,7 @@ html,body{height:100%;background:#000;overflow:hidden;
   --txt-dim:rgba(255,255,255,.62);
   --ring:0 0 0 2px #fff,0 0 18px rgba(255,255,255,.35);
 }
+#app:focus{outline:none}
 #app{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:100%;max-height:100%;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
 
 /* ------------------------------- Mídia ---------------------------------- */
@@ -316,14 +317,14 @@ function buildHead(m){
 function buildCenter(m){
   const z=$("centerZone");
   if(m==="live"){
-    z.innerHTML='<button id="btnPause" class="roundCtrl big focusable" tabindex="-1">'+
+    z.innerHTML='<button id="btnPause" class="roundCtrl big focusable" tabindex="-1" aria-label="Reproduzir ou pausar">'+
       '<span class="ic-pause">'+ICONS.pause+'</span><span class="ic-play">'+ICONS.play+'</span></button>';
   }else{
     z.innerHTML='<div class="ctrlCapsule">'+
       '<button id="btnRew" class="roundCtrl focusable" tabindex="-1">'+ICONS.rew+'<span>-10s</span></button>'+
-      '<button id="btnPause" class="roundCtrl big focusable" tabindex="-1">'+
+      '<button id="btnPause" class="roundCtrl big focusable" tabindex="-1" aria-label="Reproduzir ou pausar">'+
         '<span class="ic-pause">'+ICONS.pause+'</span><span class="ic-play">'+ICONS.play+'</span>'+
-        '<span class="plabel l-pause">PAUSAR</span><span class="plabel l-play">REPRODUZIR</span></button>'+
+        '</button>'+
       '<button id="btnFfw" class="roundCtrl focusable" tabindex="-1">'+ICONS.ffw+'<span>+10s</span></button>'+
       '</div>';
   }
@@ -422,7 +423,7 @@ function initProgress(){
 
 /* --------------------- 10. ENQUADRAMENTO (PROPORÇÃO) -------------------- */
 /* contain = sem distorção; cover = preencher cortando; fill = esticar;
-   filmes e séries iniciam em fill; canais ao vivo em contain. */
+   filmes, séries e canais ao vivo iniciam em fill. */
 const RATIOS={contain:"contain",cover:"cover",fill:"fill","43":"43"};
 function applyRatio(id){
   state.ratio=id; const v=vid, box=$("mediaBox"); if(NATIVE)NATIVE.ratio(id);
