@@ -14,25 +14,30 @@ async function inspect(expr){
 (async()=>{
  fs.mkdirSync('artifacts/android-tv',{recursive:true});
  adb('shell','settings','put','system','font_scale','1.6');
- for(const [w,h] of [[1280,720],[1920,1080]]){
-  adb('shell','am','force-stop','br.com.vitraplayer');adb('shell','wm','size',`${w}x${h}`);adb('shell','wm','density','160');
-  await wait(2000);adb('shell','am','start','-n','br.com.vitraplayer/.MainActivity');await wait(5000);
-  let data;for(let i=0;i<20;i++){data=await inspect(`(()=>{const panel=document.querySelector('#s-login .login-panel'),button=document.querySelector('.login-connect');const r=e=>e?.getBoundingClientRect().toJSON();return {width:innerWidth,height:innerHeight,ratio:devicePixelRatio,splash:document.querySelector('#launch-splash')?.hidden,screen:document.querySelector('.screen.on')?.id,panel:r(panel),button:r(button),label:button?.textContent,buttonColor:button&&getComputedStyle(button).color,focus:document.activeElement?.dataset?.a}})()`);if(data.splash)break;await wait(500)}
+ for(const [w,h] of [[1280,720],[1920,1080]])for(const dpi of [160,240,320,420]){
+  adb('shell','am','force-stop','br.com.vitraplayer');adb('shell','wm','size',`${w}x${h}`);adb('shell','wm','density',String(dpi));
+  await wait(2000);adb('shell','am','start','-n','br.com.vitraplayer/.MainActivity');await wait(4500);
+  let data;for(let i=0;i<20;i++){data=await inspect(`(()=>{const names={panel:'#s-login .login-panel',host:'#host',user:'#user',password:'#password',connect:'.login-connect',saved:'[data-a=saved]',clear:'[data-a=clearlogin]',demo:'[data-a=demo]',quick:'.login-right',qr:'.qr-frame',bar:'#topbar'};const r=e=>e?.getBoundingClientRect().toJSON();const rects={};for(const [key,selector] of Object.entries(names))rects[key]=r(document.querySelector(selector));const button=document.querySelector('.login-connect'),v=visualViewport;return {width:innerWidth,height:innerHeight,visible:{left:v.offsetLeft,top:v.offsetTop,right:v.offsetLeft+v.width,bottom:v.offsetTop+v.height,scale:v.scale},ratio:devicePixelRatio,splash:document.querySelector('#launch-splash')?.hidden,screen:document.querySelector('.screen.on')?.id,rects,label:button?.textContent,buttonColor:button&&getComputedStyle(button).color,focus:document.activeElement?.dataset?.a,labels:[...document.querySelectorAll('.login-buttons button')].map(b=>b.textContent.trim())}})()`);if(data.splash)break;await wait(500)}
   assert.equal(data.screen,'s-login',JSON.stringify(data));assert(data.splash,JSON.stringify(data));assert.equal(data.label,'CONECTAR');
-  for(const key of ['panel','button']){const r=data[key];assert(r&&r.left>=0&&r.top>=0&&r.right<=data.width+1&&r.bottom<=data.height+1,`${key}: ${JSON.stringify(data)}`)}
+  assert.deepEqual(data.labels,['LISTAS SALVAS','LIMPAR','MODO DEMONSTRAÇÃO']);
+  const within=(r,outer,label)=>assert(r&&r.width>0&&r.height>0&&r.left>=outer.left-2&&r.top>=outer.top-2&&r.right<=outer.right+2&&r.bottom<=outer.bottom+2,`${w}x${h} dpi=${dpi} ${label}: ${JSON.stringify(data)}`);
+  within(data.rects.panel,data.visible,'panel');within(data.rects.bar,data.visible,'topbar');
+  for(const key of ['host','user','password','connect','saved','clear','demo','quick','qr'])within(data.rects[key],data.rects.panel,key);
+  within(data.rects.qr,data.rects.quick,'qr dentro do acesso rápido');
   assert(data.buttonColor==='rgb(17, 17, 17)',JSON.stringify(data));
-  execFileSync('adb',['exec-out','screencap','-p'],{stdio:['ignore',fs.openSync(`artifacts/android-tv/${w}-login.png`,'w'),'inherit']});
-  adb('shell','input','keyevent','DPAD_UP');await wait(500);let focus=await inspect(`document.activeElement.id`);assert.equal(focus,'password',`DPAD_UP: ${focus}`);
-  execFileSync('adb',['exec-out','screencap','-p'],{stdio:['ignore',fs.openSync(`artifacts/android-tv/${w}-senha-foco.png`,'w'),'inherit']});
-  adb('shell','input','keyevent','DPAD_DOWN');await wait(500);let info=await inspect(`({tag:document.activeElement.tagName,id:document.activeElement.id,action:document.activeElement.dataset.a})`);
-  execFileSync('adb',['exec-out','screencap','-p'],{stdio:['ignore',fs.openSync(`artifacts/android-tv/${w}-depois-baixo.png`,'w'),'inherit']});
-  assert.equal(info.action,'connect',`DPAD_DOWN: ${JSON.stringify(info)}`);
-  adb('shell','input','keyevent','DPAD_UP');await wait(400);adb('shell','input','keyevent','DPAD_CENTER');await wait(1200);
-  execFileSync('adb',['exec-out','screencap','-p'],{stdio:['ignore',fs.openSync(`artifacts/android-tv/${w}-teclado-por-ok.png`,'w'),'inherit']});
-  adb('shell','input','text','abc');await wait(400);let textInfo=await inspect(`({value:document.querySelector('#password').value,readOnly:document.querySelector('#password').readOnly,focused:document.activeElement.id})`);assert.equal(textInfo.value,'abc','teclado deve aceitar texto: '+JSON.stringify(textInfo));
-  adb('shell','input','keyevent','BACK');await wait(500);
-
-  console.log('Android TV',w,h,JSON.stringify(data));
+  execFileSync('adb',['exec-out','screencap','-p'],{stdio:['ignore',fs.openSync(`artifacts/android-tv/${w}-dpi${dpi}-login.png`,'w'),'inherit']});
+  const home=await inspect(`(()=>{ACT.demo();const r=s=>document.querySelector(s)?.getBoundingClientRect().toJSON();return {screen:state.screen,panel:r('#s-home>.shared-panel'),dock:r('#s-home>.shared-dock'),bar:r('#topbar')}})()`);
+  assert.equal(home.screen,'home');for(const key of ['panel','dock','bar'])within(home[key],data.visible,'home '+key);
+  await inspect(`(()=>{go('login',{noPush:true});return true})()`);await wait(400);
+  if(dpi===160){
+   adb('shell','input','keyevent','DPAD_UP');await wait(400);let focus=await inspect(`document.activeElement.id`);assert.equal(focus,'password',`DPAD_UP: ${focus}`);
+   adb('shell','input','keyevent','DPAD_DOWN');await wait(400);let info=await inspect(`({tag:document.activeElement.tagName,id:document.activeElement.id,action:document.activeElement.dataset.a})`);
+   assert.equal(info.action,'connect',`DPAD_DOWN: ${JSON.stringify(info)}`);
+   adb('shell','input','keyevent','DPAD_UP');await wait(400);adb('shell','input','keyevent','DPAD_CENTER');await wait(1200);
+   adb('shell','input','text','abc');await wait(400);let textInfo=await inspect(`({value:document.querySelector('#password').value,readOnly:document.querySelector('#password').readOnly,focused:document.activeElement.id})`);assert.equal(textInfo.value,'abc','teclado deve aceitar texto: '+JSON.stringify(textInfo));
+   adb('shell','input','keyevent','BACK');await wait(400);
+  }
+  console.log('Android TV',w,h,'dpi',dpi,JSON.stringify(data));
  }
  adb('shell','wm','size','reset');adb('shell','wm','density','reset');adb('shell','settings','delete','system','font_scale');
 })().catch(e=>{console.error(e);console.log('::error::Android TV: '+String(e.message).replace(/\r?\n/g,' '));process.exitCode=1});

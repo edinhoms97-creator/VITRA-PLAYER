@@ -36,6 +36,7 @@ jobs:
           if [ -z "$CHROME_PATH" ]; then echo "::error::Chromium não disponível no runner"; exit 1; fi
           timeout 90s node tests/browser-regression.cjs > browser-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < browser-test.log; exit 1; }
           timeout 90s node tests/tv-regression.cjs > tv-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < tv-test.log; exit 1; }
+          timeout 30s node tests/viewport-regression.cjs > viewport-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < viewport-test.log; exit 1; }
           timeout 90s node tests/remote-regression.cjs > remote-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < remote-test.log; exit 1; }
           timeout 30s node tests/hold-regression.cjs > hold-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < hold-test.log; exit 1; }
           timeout 120s node tests/tv-visual.cjs > visual-test.log 2>&1 || { while IFS= read -r line; do echo "::error::$line"; done < visual-test.log; exit 1; }
