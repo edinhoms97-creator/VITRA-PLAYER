@@ -4028,6 +4028,21 @@ async function tmdbArtwork(item, kind) {
 
 /* Rodada 9 (1): wallpapers que ja vem no app (demo-hero-1..4.jpg) - fallback
    seguro do banner quando TMDB/provedor nao traz paisagem valida. */
+
+/* Rodada 17 (1): Hero dos filmes restaurado da versao confirmada
+   (Rodadas 9-12 - commit ce23e39, 'Séries replicado para Filmes/Hero'):
+   o wallpaper do app (demo-hero-1..4.jpg - artes 16:9 que ja vem no APK)
+   e o fallback seguro do banner do DETALHE. Arte real (provedor/TMDB)
+   continua em prioridade e pinta por cima quando chega. A guarda de
+   demonstracao da Rodada 13 vale para o Hero DA HOME - o Hero dos filmes
+   (detalhe) recupera o banner exatamente como o usuario confirmou. */
+function detailWallpaperSrc(key) {
+  const s = String(key || "vitra");
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return heroLocalURL(Math.abs(h) % 4);
+}
+
 function appWallpaperSrc(key) {
   /* Rodada 13 (1): wallpapers demo (demo-hero-1..4) somente no modo
      demonstracao — em conta ativa/paga o Hero nunca exibe arquivo demo. */
@@ -4042,7 +4057,7 @@ function landscapeOK(img) {
 }
 
 function backdropArtwork(item, kind, extra = "") {
-  const poster = safeURL(item.img || item.tmdbPoster || ""), key = backdropKey(item, kind), known = readBackdrop(key) || safeURL(item.tmdbBackdrop || "") || (item.heroArtwork && item.heroArtwork[0]) || safeURL(item.backdrop || "") || heroBackdropURLs(item)[0] || appWallpaperSrc(key);
+  const poster = safeURL(item.img || item.tmdbPoster || ""), key = backdropKey(item, kind), known = readBackdrop(key) || safeURL(item.tmdbBackdrop || "") || (item.heroArtwork && item.heroArtwork[0]) || safeURL(item.backdrop || "") || heroBackdropURLs(item)[0] || detailWallpaperSrc(key);
   return '<div class="backdrop-art '.concat(extra, '" data-backdrop-key="').concat(esc(key), '">').concat(poster ? '<img class="poster-blur" referrerpolicy="no-referrer" src="'.concat(esc(poster), '" alt=""><img class="poster-main" referrerpolicy="no-referrer" src="').concat(esc(poster), '" alt="">') : artBox(item), '<img class="landscape-img" referrerpolicy="no-referrer" ').concat(known ? 'src="'.concat(esc(known), '"') : "", ' alt=""></div>');
 }
 function heroWallpaper(item, position) {
@@ -4433,7 +4448,7 @@ function applyBackdrop(key, url) {
       el.classList.remove("landscape");
       /* Rodada 16 (1): fallback so quando EXISTE (demo) — em conta real a
          imagem nunca e zerada (src="" derrubava o formato do herói). */
-      const fb = appWallpaperSrc(key);
+      const fb = detailWallpaperSrc(key);
       if (fb && image.getAttribute("src") !== fb && (image.getAttribute("src") || "").indexOf("demo-hero-") < 0) image.src = fb;
     };
     image.onload = settle;

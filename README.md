@@ -53,3 +53,18 @@ Download (Dropbox, link direto):
 - Hero de Filmes no padrão do de Séries: carga do banner nunca trava; imagem nunca zerada; TMDB confirma o banner final.
 - Seleção do controle adaptada ao formato dos botões (anel circular/pílula; sem retângulo no splash).
 - APK: https://www.dropbox.com/scl/fi/56fjd4mwk9rcpd0ew83qf/VITRA-Player-3.0.4-corrigido-v16.apk?rlkey=6b7petp1rzn0c7uf92tb1z1vs&dl=1
+
+## Rodada 17 (2026-12-15) — Hero de Filmes restaurado (versão confirmada)
+
+- **Ponto localizado e copiado:** a confirmação do usuário na conversa (Rodada 13 —
+  "pra celular já funciona não mude ok") sobre as **Rodadas 9–12** (R11 = `ce23e39`,
+  "Séries replicado para Filmes/Hero" — "a versão que trouxe para Filmes o formato/
+  comportamento do Hero de Séries"): o banner do detalhe usava o **wallpaper do app**
+  (`demo-hero-1..4.jpg`) como fallback seguro, com arte real (provedor/TMDB) por cima.
+- A guarda de demo da Rodada 13 ("nunca mais no Hero da Home") foi aplicada por engano
+  também ao Hero dos filmes → formato pôster. Restaurado **SÓ esse Hero** (função
+  `detailWallpaperSrc` + cadeia `known` + settle do `applyBackdrop`).
+- Nada mais foi alterado (Home 30 itens, carregamento, TMDB, foco, TV, player, EPG, demo).
+- Suíte R3→R16: **14/14 PASS**.
+- **APK (mesma chave — instala por cima):**
+  https://www.dropbox.com/scl/fi/zgrqzyljp6wwthplk24jo/VITRA-Player-3.0.4-corrigido-v17.apk?rlkey=vp6pq69tdodx66c2b4rjm5suz&dl=1

@@ -667,3 +667,43 @@ Link: https://www.dropbox.com/scl/fi/mdk4gvseinm23esr90ljy/VITRA-Player-3.0.4-co
 cima, sem desinstalar). Verificadores 3–16: 14/14.
 
 Link: https://www.dropbox.com/scl/fi/56fjd4mwk9rcpd0ew83qf/VITRA-Player-3.0.4-corrigido-v16.apk?rlkey=6b7petp1rzn0c7uf92tb1z1vs&dl=1
+
+## Rodada 17 (2026-12-15) — Hero de Filmes restaurado da versão CONFIRMADA (ponto localizado)
+
+**Ponto/versão localizado na conversa e no histórico do repositório (o que o usuário
+confirmou):** o usuário confirmou o funcionamento do Hero de Filmes na conversa da
+**Rodada 13** ("esses ajustes são mais para a opção de TV... **pra celular já funciona
+não mude ok**") sobre a implementação das **Rodadas 9–12** (`99a805d`..`120bbf2`), cujo
+commit **R11 = `ce23e39` ("Séries replicado para Filmes/Hero (TMDB primeiro)")** é a
+"versão que trouxe para Filmes o formato/comportamento do Hero de Séries" (citada na
+Rodada 16). Nessa implementação, o banner do detalhe usava **o wallpaper do app
+(`demo-hero-1..4.jpg` — as artes 16:9 que já vêm no APK) como "fallback seguro do
+banner"** (Rodada 9) e a arte real do provedor/TMDB pintava por cima quando chegava
+("banner atualizado sozinho", Rodada 11) — por isso o hero SEMPRE carregava no formato
+paisagem (banner full-bleed), nunca no formato pôster.
+
+**O que quebrou:** a Rodada 13 pediu "os wallpapers demo (demo-hero-1..4) e qualquer
+imagem fallback de demonstração nunca mais aparecem no Hero **da Home** em conta
+ativa/paga" — mas a implementação aplicou a guarda GLOBALMENTE (`appWallpaperSrc`
+passou a retornar `""` fora do demo). O Hero dos **filmes** (detalhe) perdeu o fallback
+e, quando o TMDB/provedor não traz paisagem válida, cai no formato pôster
+(poster-blur + poster-main contido) — "o Hero parou de carregar no formato que estava
+funcionando".
+
+**Restauração (SÓ o Hero de Filmes — nada mais foi alterado):**
+1. `detailWallpaperSrc(key)` — cópia literal da `appWallpaperSrc` da versão confirmada
+   (R9/R11): retorna o wallpaper do app (`./demo-hero-N.jpg`).
+2. `backdropArtwork` (o hero do detalhe de Filmes): a cadeia `known` termina em
+   `detailWallpaperSrc` — a arte real (cache/tmdbBackdrop/heroArtwork/`item.backdrop`/
+   heroBackdropURLs) segue em PRIORIDADE; o wallpaper é o banner provisário.
+3. `applyBackdrop`/`settle` (pintor do banner do detalhe): fallback `fb =
+   detailWallpaperSrc` — cópia literal do settle confirmado ("banner nunca vazio nem
+   com poster estourado").
+- Intocado (conforme pedido): Home hero (guarda de demo da R13 + 30 itens da R15),
+  openMovie/openSeries (carregamento R13), TMDB/fila, foco do controle (R16-2),
+  camada TV, player, EPG, demo.
+- Suíte R3→R16: **14/14 PASS** (literais R9/R11 atualizados para a restauração).
+
+**Artefato:** `VITRA-Player-3.0.4-corrigido-v17.apk` — 6.970.433 bytes — SHA256
+`35dff9f34342d501e58ca340a7644c7d58a7ba45e28e824703ad3b6a350c87d0` — assinado com a
+mesma chave (v2+v3; certificado idêntico aos v1–v16).

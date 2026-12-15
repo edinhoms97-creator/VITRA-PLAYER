@@ -80,11 +80,11 @@ def main():
           "function appWallpaperSrc(key) {" in index and "function landscapeOK(img) {" in index
           and "heroLocalURL(Math.abs(h) % 4)" in index)
     check("backdropArtwork: cadeia termina nos wallpapers do app (banner nunca vazio)",
-          'heroBackdropURLs(item)[0] || appWallpaperSrc(key);' in index)
+          'heroBackdropURLs(item)[0] || detailWallpaperSrc(key);' in index)
     check("applyBackdrop: settle com proporcao + fallback demo-hero",
           "const settle = () => {" in index
           and 'el.classList.add("landscape");' in index
-          and 'const fb = appWallpaperSrc(key);' in index
+          and 'const fb = detailWallpaperSrc(key);' in index
           and 'if (fb && image.getAttribute("src") !== fb' in index
           and "if (image.complete) settle();" in index)
     check("applyBackdrop: nao retorna mais sem assentar (bug do src igual)",

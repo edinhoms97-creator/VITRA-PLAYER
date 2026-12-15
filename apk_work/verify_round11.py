@@ -74,7 +74,7 @@ def main():
           "item.backdropFinal = tmdbConfirmed || !tmdbRetry;" in index
           and 'item.tmdbBackdrop && String(item.tmdbBackdrop).trim() === String(cached).trim()' in index)
     check("cadeias de resolução TMDB-first (backdropArtwork/heroWallpaper/fetch)",
-          'known = readBackdrop(key) || safeURL(item.tmdbBackdrop || "") || (item.heroArtwork && item.heroArtwork[0]) || safeURL(item.backdrop || "") || heroBackdropURLs(item)[0] || appWallpaperSrc(key);' in index
+          'known = readBackdrop(key) || safeURL(item.tmdbBackdrop || "") || (item.heroArtwork && item.heroArtwork[0]) || safeURL(item.backdrop || "") || heroBackdropURLs(item)[0] || detailWallpaperSrc(key);' in index
           and 'readBackdrop(key) || safeURL((item && item.tmdbBackdrop) || "") || safeURL((item && item.backdrop) || "")' in index
           and "firstLandscape([item.tmdbBackdrop, readBackdrop(key), ...(item.heroArtwork || []), ...heroBackdropURLs(item)])" in index)
     check("pump busca TMDB para todo item sem arte TMDB (como séries) e atualiza o banner",
