@@ -40,8 +40,8 @@ check("repaint de chegada de arte restaurado (2x)",
       s.count('if (state.screen === "home" && hero && !hero.contains(document.activeElement)) repaintHero();') == 2)
 check("setTimeout(() => repaintHero(), 400) restaurado",
       s.count("setTimeout(() => repaintHero(), 400)") == 1)
-check("rodape do applyBackdrop restaurado (sem guarda fb)",
-      s.count('if ((image.getAttribute("src") || "").indexOf("demo-hero-") < 0) image.src = appWallpaperSrc(key);') == 1)
+check("rodape do applyBackdrop restaurado (fallback so quando existe — R16)",
+      s.count('if (fb && image.getAttribute("src") !== fb && (image.getAttribute("src") || "").indexOf("demo-hero-") < 0) image.src = fb;') == 1)
 check("marcador 14 (4) de imagem-only ausente",
       "Rodada 14 (4): chegada de arte" not in s)
 

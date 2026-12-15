@@ -71,7 +71,7 @@ def main():
           and "if (cached && wallpaperIsFinal(item, cached) && (!hero || verifiedHeroBackdrops.has(cached))) return;" in index
           and "if (hero && cached && wallpaperIsFinal(item, cached) && await verifyLandscape(cached)) {" in index)
     check("artes confirmadas marcam o cache como final (backdropFinal)",
-          "item.backdropFinal = true;" in index
+          "item.backdropFinal = tmdbConfirmed || !tmdbRetry;" in index
           and 'item.tmdbBackdrop && String(item.tmdbBackdrop).trim() === String(cached).trim()' in index)
     check("cadeias de resolução TMDB-first (backdropArtwork/heroWallpaper/fetch)",
           'known = readBackdrop(key) || safeURL(item.tmdbBackdrop || "") || (item.heroArtwork && item.heroArtwork[0]) || safeURL(item.backdrop || "") || heroBackdropURLs(item)[0] || appWallpaperSrc(key);' in index

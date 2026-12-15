@@ -80,8 +80,8 @@ def main():
         "chegada de arte volta a repintar o Hero (2x)")
     chk("setTimeout(() => repaintHero(), 400)" in idx, "repaint com atraso restaurado")
     chk("chegada de arte atualiza SOMENTE a imagem" not in idx, "marcador imagem-only ausente")
-    chk('if ((image.getAttribute("src") || "").indexOf("demo-hero-") < 0) image.src = appWallpaperSrc(key);' in idx,
-        "fallback do banner (comportamento original restaurado)")
+    chk('if (fb && image.getAttribute("src") !== fb && (image.getAttribute("src") || "").indexOf("demo-hero-") < 0) image.src = fb;' in idx,
+        "fallback do banner (so quando existe — R16)")
 
     print("== R14-5/6/7: episodio + player ==")
     chk(".ep[data-f]:focus .eth" in idx and ".ep[data-f]:focus{transform:none!important" in idx,

@@ -647,3 +647,23 @@ Link: https://www.dropbox.com/scl/fi/wdpuap49rpc8n9y8m04xj/VITRA-Player-3.0.4-co
 sem desinstalar). Verificadores 3–15: 13/13.
 
 Link: https://www.dropbox.com/scl/fi/mdk4gvseinm23esr90ljy/VITRA-Player-3.0.4-corrigido-v15.apk?rlkey=mbwp17vwrmwk7vlubeqc9hxqx&dl=1
+
+## Rodada 16 — Hero de Filmes no padrão do de Séries + seleção com o formato do botão
+
+- **Hero de Filmes (padrão do Hero de Séries — versão de 2 versões atrás):**
+  o carregamento do banner nunca mais trava: (a) saída antecipada da abertura
+  nunca deixa o item bloqueado; (b) o fallback do app **só é aplicado quando
+  existe** (modo demo) — em conta real a imagem nunca é zerada (`src=""`
+  derrubava o formato do herói e gerava loop de erro); (c) o banner do provedor
+  continua provisório até o TMDB confirmar a arte (ou dizer que não tem) —
+  falha de rede do TMDB reabre a busca, como nas séries. O fluxo `openMovie()`
+  espelho de `openSeries()` (R13) foi preservado integralmente.
+- **Seleção com o controle adaptada ao formato do botão:** o anel de foco agora
+  é `box-shadow`, que acompanha o `border-radius` — botão circular/pílula recebe
+  **anel circular/pílula**; todos os `outline` retangulares foram removidos,
+  inclusive o do botão do splash (`#launch-splash`), grades, dock e QR.
+
+**Entrega:** `VITRA-Player-3.0.4-corrigido-v16.apk` (mesma chave — atualiza por
+cima, sem desinstalar). Verificadores 3–16: 14/14.
+
+Link: https://www.dropbox.com/scl/fi/56fjd4mwk9rcpd0ew83qf/VITRA-Player-3.0.4-corrigido-v16.apk?rlkey=6b7petp1rzn0c7uf92tb1z1vs&dl=1

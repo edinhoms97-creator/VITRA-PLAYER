@@ -37,7 +37,8 @@ from patch_round11 import patch_index_round11  # noqa: E402
 from patch_round12 import patch_index_round12  # noqa: E402
 from patch_round13 import patch_index_round13  # noqa: E402
 from patch_round14 import patch_index_round14, patch_player_round14
-from patch_round15 import patch_index_round15  # noqa: E402
+from patch_round15 import patch_index_round15
+from patch_round16 import patch_index_round16  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRACTED = os.path.join(ROOT, "apk_work", "extracted", "assets")
@@ -379,6 +380,11 @@ def patch_index(text):
     #     ao que funcionava) + hero da home 30 itens sem lancamentos/nacional ---
     text = patch_index_round15(text)
     report.append("rodada 15: reversao repaint TMDB + hero home 30 itens (sem lanc/nacional)")
+
+    # --- (3q) rodada 16: hero de filmes no padrao do de series (carga/formato)
+    #     + foco do controle com o formato do botao (sem retangulo) ---
+    text = patch_index_round16(text)
+    report.append("rodada 16: hero filmes = padrao series + foco adaptado ao formato do botao")
 
     # --- (4) verificacao de preservacao ---
     for token, desc in [

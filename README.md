@@ -48,3 +48,8 @@ Download (Dropbox, link direto):
 - Reversão do Hero de Filmes/Séries (repaint do TMDB volta ao comportamento anterior que funcionava).
 - Hero da Home: Lançamentos/Nacional anulados por completo; 30 itens distintos com wallpaper válido, sem repetir item/imagem.
 - APK: https://www.dropbox.com/scl/fi/mdk4gvseinm23esr90ljy/VITRA-Player-3.0.4-corrigido-v15.apk?rlkey=mbwp17vwrmwk7vlubeqc9hxqx&dl=1
+
+### Rodada 16 (Hero de Filmes + foco com formato do botão)
+- Hero de Filmes no padrão do de Séries: carga do banner nunca trava; imagem nunca zerada; TMDB confirma o banner final.
+- Seleção do controle adaptada ao formato dos botões (anel circular/pílula; sem retângulo no splash).
+- APK: https://www.dropbox.com/scl/fi/56fjd4mwk9rcpd0ew83qf/VITRA-Player-3.0.4-corrigido-v16.apk?rlkey=6b7petp1rzn0c7uf92tb1z1vs&dl=1
