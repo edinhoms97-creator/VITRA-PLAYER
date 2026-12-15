@@ -17,13 +17,13 @@ TV and mobile layouts, via the in-app mobile/TV settings).
 - **`apk_work/`** — patch/build/verify scripts and intermediate files
 - **`signing/`** — the release key used to sign this and future builds
 
-See `PATCH-NOTES.md` for the rodada 10 release (2 ajustes): Hero da home com
-12 a 30 filmes diferentes e wallpapers visíveis (filmes com imagem repetida
-ganham wallpaper próprio via TMDB em vez de serem descartados; buscas em
-paralelo; cache dos banners aparece na hora) e pré-carregamento adiantado dos
-wallpapers em segundo plano assim que o catálogo inicia (fila maior, aquecimento
-do Hero, arte que chega reabre o pool) — mobile e TV. Tudo das rodadas 1–9
-preservado.
+See `PATCH-NOTES.md` for the rodada 11 release (3 ajustes): o funcionamento de
+Séries replicado para Filmes e Hero (arte oficial TMDB tem prioridade e
+substitui o banner genérico do provedor — cache aparece na hora e atualiza
+sozinho), um erro nunca mais reduz o Hero a 1 item (conflito de imagem só pula
+o slide, válvula de recuperação, montagem isolada por item) e filmes de qualquer
+pasta "Lançamentos" entram sempre no Hero combinados sem repetir capa/título —
+mobile e TV. Tudo das rodadas 1–10 preservado.
 
 Download (Dropbox, link direto):
-`https://www.dropbox.com/scl/fi/7ngtbjsoldo41c507u9n0/VITRA-Player-3.0.4-corrigido-v10.apk?rlkey=th2x4shq6tyjstm68ohcmkscz&dl=1`
+`https://www.dropbox.com/scl/fi/j6yg0pwsr7bcy8rkve5ap/VITRA-Player-3.0.4-corrigido-v11.apk?rlkey=uggkicgp879ytt9vljf3bav3q&dl=1`

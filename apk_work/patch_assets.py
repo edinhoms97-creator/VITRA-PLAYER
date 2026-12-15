@@ -33,6 +33,7 @@ from patch_round7 import patch_index_round7, patch_player_round7  # noqa: E402
 from patch_round8 import patch_index_round8  # noqa: E402
 from patch_round9 import patch_index_round9  # noqa: E402
 from patch_round10 import patch_index_round10  # noqa: E402
+from patch_round11 import patch_index_round11  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRACTED = os.path.join(ROOT, "apk_work", "extracted", "assets")
@@ -347,6 +348,11 @@ def patch_index(text):
     #     wallpaper proprio) + pre-carregamento adiantado dos wallpapers ---
     text = patch_index_round10(text)
     report.append("rodada 10: hero 12-30 + wallpapers repetidos resolvidos + preload adiantado")
+
+    # --- (3l) rodada 11: fluxo das series (TMDB primeiro) para Filmes/Hero,
+    #     Hero nunca reduzido a 1 item, pastas Lancamentos sempre no Hero ---
+    text = patch_index_round11(text)
+    report.append("rodada 11: TMDB primeiro (filmes=series) + hero resiliente + lancamentos")
 
     # --- (4) verificacao de preservacao ---
     for token, desc in [

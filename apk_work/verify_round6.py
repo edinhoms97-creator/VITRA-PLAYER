@@ -114,7 +114,7 @@ chk("backdropArtwork injetado nos detalhes de filme E serie",
     and 'backdropArtwork(state.mv, "movie", "detail-backdrop")' in idx
     and 'backdropArtwork(state.sr, "series", "detail-backdrop")' in idx)
 chk("render usa o wallpaper ja conhecido (cache/candidatas)",
-    'known = readBackdrop(key) || safeURL(item.backdrop || "") || (item.heroArtwork && item.heroArtwork[0]) || heroBackdropURLs(item)[0] || safeURL(item.tmdbBackdrop || "") || appWallpaperSrc(key);' in idx)
+    'known = readBackdrop(key) || safeURL(item.tmdbBackdrop || "") || (item.heroArtwork && item.heroArtwork[0]) || safeURL(item.backdrop || "") || heroBackdropURLs(item)[0] || appWallpaperSrc(key);' in idx)
 chk("busca com a resolucao do app/hero (heroArtwork + heroBackdropURLs)",
     "...(item.heroArtwork || []), ...heroBackdropURLs(item)].filter(Boolean);" in idx
     and "if (await verifyLandscape(url)) {" in idx)

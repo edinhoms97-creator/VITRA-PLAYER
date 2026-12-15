@@ -133,7 +133,7 @@ chk("hero da home com capa/wallpaper TMDB (tmdbPoster/tmdbBackdrop)",
     and 'safeURL((item && item.tmdbBackdrop) || "")' in idx)
 chk("detalhes filmes/series: capa/wallpaper TMDB na renderizacao",
     'safeURL(item.img || item.tmdbPoster || "")' in idx
-    and 'heroBackdropURLs(item)[0] || safeURL(item.tmdbBackdrop || "")' in idx)
+    and 'heroBackdropURLs(item)[0] || appWallpaperSrc(key)' in idx)
 chk("fillHeroPool: MINIMO 12 wallpapers/titulos (HERO_MIN_SLIDES=12)",
     "const HERO_MIN_SLIDES = 12;" in idx
     and "function fillHeroPool()" in idx

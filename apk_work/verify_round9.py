@@ -75,7 +75,7 @@ def main():
           "function appWallpaperSrc(key) {" in index and "function landscapeOK(img) {" in index
           and "heroLocalURL(Math.abs(h) % 4)" in index)
     check("backdropArtwork: cadeia termina nos wallpapers do app (banner nunca vazio)",
-          'heroBackdropURLs(item)[0] || safeURL(item.tmdbBackdrop || "") || appWallpaperSrc(key);' in index)
+          'heroBackdropURLs(item)[0] || appWallpaperSrc(key);' in index)
     check("applyBackdrop: settle com proporcao + fallback demo-hero",
           "const settle = () => {" in index
           and 'el.classList.add("landscape");' in index

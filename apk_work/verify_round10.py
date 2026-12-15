@@ -90,7 +90,7 @@ def main():
 
     # ---------------- R10-2: pre-carregamento adiantado ----------------
     check("fila de preload maior: budget 420, concorrencia 6, listas 160/200/120",
-          "const TMDB_LOOKUP_BUDGET = 420;" in index
+          "const TMDB_LOOKUP_BUDGET = 640;" in index
           and "while (tmdbPreloadActive < 6 && tmdbPreloadQueue.length) {" in index
           and "sortedHomeMovies().slice(0, 160)" in index
           and "M.slice(0, 200)" in index

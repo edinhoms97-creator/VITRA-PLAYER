@@ -2313,7 +2313,7 @@ const tmdbPreloadQueue = [];
 const tmdbPreloadQueued = new Set();
 const tmdbLookupFailed = new Set();
 let tmdbPreloadActive = 0, tmdbLookupsDone = 0;
-const TMDB_LOOKUP_BUDGET = 420;
+const TMDB_LOOKUP_BUDGET = 640;
 function queueTMDBArt(item, kind, front, force) {
   if (!item || app.mode === "demo") return;
   const key = backdropKey(item, kind);
@@ -2341,7 +2341,7 @@ function pumpTMDBPreload() {
         if (cands.length) preloadImageURL(cands[0]);
         const cached = readBackdrop(task.key);
         if (cached) preloadImageURL(cached);
-        const needs = task.force === true || (!cached && !item.tmdbBackdrop && !item.backdrop && !cands.length);
+        const needs = task.force === true || !item.tmdbBackdrop;
         if (needs && tmdbLookupsDone < TMDB_LOOKUP_BUDGET && !tmdbLookupFailed.has(task.key)) {
           tmdbLookupsDone++;
           const art = await tmdbArtwork(item, kind);
@@ -2361,6 +2361,7 @@ function pumpTMDBPreload() {
               }
               preloadImageURL(item.tmdbBackdrop);
               writeBackdrop(task.key, item.tmdbBackdrop);
+              applyBackdrop(task.key, item.tmdbBackdrop);
               heroCandidates = null;
               try {
                 const hero = $("#hero", scr());
@@ -2415,8 +2416,8 @@ function preloadTMDBArt() {
   try {
     sortedHomeMovies().slice(0, 160).forEach((pair) => queueTMDBArt(pair[0], "movie", false, heroWallpaperClaimedByOther(pair[0])));
   } catch (e) {}
-  M.slice(0, 200).forEach((m) => queueTMDBArt(m, "movie", false));
   S.slice(0, 120).forEach((s) => queueTMDBArt(s, "series", false));
+  M.slice(0, 200).forEach((m) => queueTMDBArt(m, "movie", false));
   pumpTMDBPreload();
 }
 function queueVisibleTMDBArt(n) {
@@ -3310,7 +3311,27 @@ ACT.sort = (t) => {
 const baseMPills = mPills, baseSPills = sPills;
 mPills = () => sortPills("movies") + baseMPills();
 sPills = () => sortPills("series") + baseSPills();
-const sortedHomeMovies = () => orderItems(M.map((m, i) => [m, i]), "rated");
+/* Rodada 11 (3): filmes de QUALQUER pasta "lançamentos/lançamento" entram
+   sempre no Hero (combinados com os demais, sem repetir capa nem título). */
+function normLanc(s) {
+  s = deent(String(s || "")).toLowerCase();
+  try {
+    s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  } catch (e) {}
+  return s.replace(/ç/g, "c");
+}
+function isLancamentos(item) {
+  if (!item) return false;
+  return normLanc(item.g).indexOf("lancament") >= 0 || normLanc(item.cat).indexOf("lancament") >= 0;
+}
+function lancamentosFirst(list) {
+  const head = [], tail = [];
+  for (const pair of list) {
+    (isLancamentos(pair && pair[0]) ? head : tail).push(pair);
+  }
+  return head.concat(tail);
+}
+const sortedHomeMovies = () => lancamentosFirst(orderItems(M.map((m, i) => [m, i]), "rated"));
 homeHero = () => {
   const list = heroMovies();
   if (!list.length) return heroWallpaper(null, 0) + '<div class="ov"></div><div class="hero-wait empty" role="status">Sem filmes nesta playlist.</div>';
@@ -3813,7 +3834,7 @@ function landscapeOK(img) {
 }
 
 function backdropArtwork(item, kind, extra = "") {
-  const poster = safeURL(item.img || item.tmdbPoster || ""), key = backdropKey(item, kind), known = readBackdrop(key) || safeURL(item.backdrop || "") || (item.heroArtwork && item.heroArtwork[0]) || heroBackdropURLs(item)[0] || safeURL(item.tmdbBackdrop || "") || appWallpaperSrc(key);
+  const poster = safeURL(item.img || item.tmdbPoster || ""), key = backdropKey(item, kind), known = readBackdrop(key) || safeURL(item.tmdbBackdrop || "") || (item.heroArtwork && item.heroArtwork[0]) || safeURL(item.backdrop || "") || heroBackdropURLs(item)[0] || appWallpaperSrc(key);
   return '<div class="backdrop-art '.concat(extra, '" data-backdrop-key="').concat(esc(key), '">').concat(poster ? '<img class="poster-blur" referrerpolicy="no-referrer" src="'.concat(esc(poster), '" alt=""><img class="poster-main" referrerpolicy="no-referrer" src="').concat(esc(poster), '" alt="">') : artBox(item), '<img class="landscape-img" referrerpolicy="no-referrer" ').concat(known ? 'src="'.concat(esc(known), '"') : "", ' alt=""></div>');
 }
 function heroWallpaper(item, position) {
@@ -3822,7 +3843,7 @@ function heroWallpaper(item, position) {
   /* Conta paga: nenhum wallpaper/arquivo do modo demonstracao. */
   const local = demo ? '<img class="hero-local" data-hero-local="' + localIndex + '" src="' + heroLocalURL(localIndex) + '" alt="">' : "";
   const remote = !demo && key ? heroImages.get(key) : null;
-  const known = !demo && key ? readBackdrop(key) || safeURL((item && item.backdrop) || "") || safeURL((item && item.tmdbBackdrop) || "") || (remote ? remote.url : "") : "";
+  const known = !demo && key ? readBackdrop(key) || safeURL((item && item.tmdbBackdrop) || "") || safeURL((item && item.backdrop) || "") || (remote ? remote.url : "") : "";
   const coverURL = !demo && item ? safeURL(String(item.img || item.cover || item.tmdbPoster || "")) : "";
   const cover = coverURL ? '<img class="hero-cover" referrerpolicy="no-referrer" alt="" src="' + esc(coverURL) + '" onerror="this.hidden=true">' : "";
   const landscape = '<img class="landscape-img" referrerpolicy="no-referrer" alt=""' + (known ? ' src="' + esc(known) + '"' : "") + '>';
@@ -3897,7 +3918,7 @@ function fetchHeroWallpaper(item) {
       const checked = await Promise.all(fresh.map(async (url) => await verifyLandscape(url) ? url : ""));
       return checked.find(Boolean) || "";
     };
-    let url = await firstLandscape([readBackdrop(key), ...(item.heroArtwork || []), ...heroBackdropURLs(item)]);
+    let url = await firstLandscape([item.tmdbBackdrop, readBackdrop(key), ...(item.heroArtwork || []), ...heroBackdropURLs(item)]);
     if (!url && app.mode === "xtream" && session && app.session === session && item.streamId) {
       const result = await api("get_vod_info", { vod_id: item.streamId });
       url = await firstLandscape([...heroBackdropURLs(result && result.info), ...heroBackdropURLs(result && result.movie_data)]);
@@ -3913,7 +3934,9 @@ function fetchHeroWallpaper(item) {
       /* Rodada 9 (2): imagem repetida entre itens nao entra no Hero - o item
          sai e o proximo com wallpaper distinto assume o slide. */
       if (!claimHeroWallpaper(url, key)) {
-        heroWallpaperFailed.add(key);
+        /* Rodada 11 (2): conflito de imagem não mata o item — só pula este
+           slide; o filme volta quando ganhar wallpaper próprio. */
+        heroRetryAt.set(key, Date.now() + 20000);
         heroCandidates = null;
         if (state.screen === "home") setTimeout(() => repaintHero(), 400);
         return "";
@@ -4020,10 +4043,16 @@ function heroWallpaperClaimedByOther(item) {
 }
 function heroMovies() {
   if (app.mode === "demo") return M.slice(0, 4).map((item, i) => [item, i]).filter((pair) => heroHasWallpaper(pair[0]));
-  if (!heroCandidates || heroCandidates.length && heroCandidates[0][0] !== M[heroCandidates[0][1]] || !heroCandidates.length && M.length) {
-    heroCandidates = distinctWallpaperHero(dedupeHeroMovies(sortedHomeMovies()).filter((pair) => heroHasWallpaper(pair[0])));
+  /* Rodada 11 (2): montagem/troca nunca quebra a faixa — erro em um item ou
+     imagem pula só ele; os demais filmes distintos continuam no Hero. */
+  try {
+    if (!heroCandidates || heroCandidates.length && heroCandidates[0][0] !== M[heroCandidates[0][1]] || !heroCandidates.length && M.length) {
+      heroCandidates = distinctWallpaperHero(dedupeHeroMovies(sortedHomeMovies()).filter((pair) => heroHasWallpaper(pair[0])));
+    }
+    return heroCandidates;
+  } catch (e) {
+    return heroCandidates || [];
   }
-  return heroCandidates;
 }
 /* Rodada 8 (2): MINIMO 12 filmes diferentes no Hero da home — wallpapers
    funcionais (candidatas verificadas) e NUNCA repetindo capa nem wallpaper
@@ -4047,6 +4076,13 @@ function heroImageList(item) {
 function fillHeroPool() {
   if (heroFillBusy || app.mode === "demo" || !M.length) return;
   try {
+    /* Rodada 11 (2): nunca regredir a 1 item — se a faixa encolheu demais
+       após erros, as falhas antigas voltam a ser tentadas. */
+    if (heroMovies().length < 6 && (heroWallpaperFailed.size || heroRetryAt.size)) {
+      heroWallpaperFailed.clear();
+      heroRetryAt.clear();
+      heroCandidates = null;
+    }
     if (heroMovies().length >= HERO_MAX_SLIDES) return;
   } catch (e) {
     return;
@@ -4176,18 +4212,27 @@ function applyBackdrop(key, url) {
     if (image.complete) settle();
   });
 }
+/* Rodada 11 (1): cache final = arte oficial (TMDB) ou arte ja confirmada
+   pela busca. O banner generico do provedor e provisorio e a busca TMDB
+   roda por cima — mesmo fluxo das series. */
+function wallpaperIsFinal(item, cached) {
+  if (!cached) return false;
+  if (item && item.backdropFinal === true) return true;
+  if (item && item.tmdbBackdrop && String(item.tmdbBackdrop).trim() === String(cached).trim()) return true;
+  return false;
+}
 const verifiedHeroBackdrops = new Set();
 async function ensureBackdrop(item, kind, hero = false) {
   if (!item) return;
   const key = backdropKey(item, kind), cached = readBackdrop(key);
-  if (cached && (!hero || verifiedHeroBackdrops.has(cached))) {
-    applyBackdrop(key, cached);
-    return;
-  }
+  /* Rodada 11 (1): o cache provisório aparece na hora, mas a busca segue —
+     como nas séries, a arte oficial TMDB tem prioridade e substitui o banner. */
+  if (cached) applyBackdrop(key, cached);
+  if (cached && wallpaperIsFinal(item, cached) && (!hero || verifiedHeroBackdrops.has(cached))) return;
   if (backdropPending.has(key)) return backdropPending.get(key);
   const task = (async () => {
     var _a, _b, _c;
-    if (hero && cached && await verifyLandscape(cached)) {
+    if (hero && cached && wallpaperIsFinal(item, cached) && await verifyLandscape(cached)) {
       verifiedHeroBackdrops.add(cached);
       applyBackdrop(key, cached);
       return;
@@ -4227,10 +4272,10 @@ async function ensureBackdrop(item, kind, hero = false) {
     const query = original.replace(/\s*\(\d{4}\)\s*$/, "").trim();
     const normalize = (x) => String(x || "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
     try {
-      /* Rodada 7 (A): TMDB primeiro — wallpapers oficiais 16:9 para os
-         heroes (detalhes de filmes/series) antes dos fallbacks
-         TVMaze/iTunes; a capa oficial vira fallback do poster. */
-      if (!found && query) {
+      /* Rodada 7 (A) + Rodada 11 (1): TMDB primeiro — como nas séries, a arte
+         oficial 16:9 tem prioridade e SUBSTITUI o banner genérico do provedor
+         (que antes bloqueava a busca); TVMaze/iTunes viram fallback. */
+      if (query) {
         const tmdb = await tmdbArtwork(item, kind);
         if (tmdb) {
           if (tmdb.poster) item.tmdbPoster = item.tmdbPoster || tmdb.poster;
@@ -4271,6 +4316,7 @@ async function ensureBackdrop(item, kind, hero = false) {
     if (found) {
       if (hero) verifiedHeroBackdrops.add(found);
       item.backdrop = found;
+      item.backdropFinal = true;
       writeBackdrop(key, found);
       applyBackdrop(key, found);
     }

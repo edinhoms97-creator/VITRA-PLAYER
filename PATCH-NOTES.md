@@ -42,13 +42,68 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 
 ## Download (Dropbox, link direto)
 
-`https://www.dropbox.com/scl/fi/7ngtbjsoldo41c507u9n0/VITRA-Player-3.0.4-corrigido-v10.apk?rlkey=th2x4shq6tyjstm68ohcmkscz&dl=1`
+`https://www.dropbox.com/scl/fi/j6yg0pwsr7bcy8rkve5ap/VITRA-Player-3.0.4-corrigido-v11.apk?rlkey=uggkicgp879ytt9vljf3bav3q&dl=1`
 
-SHA-256: `a9532ecf5cd082b7fde2f6d9d509bc34cc64fccd8878cba22ae893dad049c3ab`
-(6,963,783 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores —
+SHA-256: `1aae856517e4f6abce32223e929caf4cec1b43db346e5219dcce7bae7577336e`
+(6,964,543 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores —
 update por cima, sem desinstalar)
 
-v9 (rodada anterior): `https://www.dropbox.com/scl/fi/q37jhp8e3walau6cstggi/VITRA-Player-3.0.4-corrigido-v9.apk?rlkey=b6npvz5t82y3dd1ez0j1j4sne&dl=1`
+v10 (rodada anterior): `https://www.dropbox.com/scl/fi/7ngtbjsoldo41c507u9n0/VITRA-Player-3.0.4-corrigido-v10.apk?rlkey=th2x4shq6tyjstm68ohcmkscz&dl=1`
+
+## Rodada 11 — Séries replicado para Filmes/Hero, Hero nunca reduzido a 1 item, pastas "Lançamentos" sempre no Hero
+
+Três ajustes (tudo das rodadas 1–10 preservado; mobile e TV):
+
+### 1) O funcionamento de Séries replicado para Filmes e para o Hero da Home
+
+- **Causa raiz da diferença encontrada**: nas Séries não existe banner genérico
+  do servidor, então a busca TMDB (arte oficial do título) roda sempre e
+  resolve rápido; nos Filmes, o banner genérico do provedor (o "collage"
+  compartilhado entre vários títulos) era aceito como wallpaper FINAL e
+  **bloqueava** a busca TMDB — por isso Filmes/Hero demoravam e mostravam
+  imagem errada/repetida.
+- Agora a **arte oficial TMDB tem prioridade e substitui o banner do provedor**
+  (mesmo fluxo das séries) em Filmes, Séries e Hero; TVMaze/iTunes viram
+  fallback apenas quando o TMDB não acha.
+- O que já está em cache aparece **na hora** (inclusive o provisório) e o
+  banner é atualizado sozinho quando a arte oficial chega (sem precisar sair
+  e voltar da tela).
+- As cadeias de resolução ficaram TMDB-first em tudo: banner de detalhes,
+  Hero (`heroWallpaper`/`fetchHeroWallpaper`) e pré-carregamento.
+- Pré-carregamento ampliado (orçamento 420 → 640 buscas) com as séries
+  preservadas na frente dos filmes na fila — o comportamento das séries não
+  muda.
+
+### 2) Um erro nunca mais reduz o Hero a 1 filme/1 capa
+
+- **Conflito de imagem não mata o item**: quando dois itens caiam na mesma
+  imagem (ex.: após uma falha de rede, ambos no mesmo fallback), o segundo era
+  descartado em definitivo — era isso que deixava o Hero preso em 1 item. Agora
+  o conflito só **pula aquele slide**; o filme volta a concorrer quando ganhar
+  wallpaper próprio.
+- **Válvula de recuperação**: se a faixa do Hero encolher abaixo de 6 itens
+  após erros, as falhas antigas são reabertas e o pool é refeito — impossível
+  ficar preso em 1 único item.
+- **Montagem/troca isolada por item**: erro em um item ou imagem pula só ele;
+  os demais filmes distintos e válidos continuam na faixa (o `heroMovies()`
+  nunca quebra a faixa inteira).
+- Falha real (item sem wallpaper válido) continua sendo pulada — a regra
+  "Hero só com wallpaper real" continua valendo.
+
+### 3) Filmes de qualquer pasta "Lançamentos" sempre no Hero
+
+- Qualquer pasta/categoria com **"lançamentos"/"lançamento"** (maiúsculas,
+  minúsculas e acentos — "Lançamentos", "LANCAMENTOS", "Filmes Lançamentos
+  2026"…) entra **sempre** no Hero quando houver itens.
+- Os lançamentos são combinados com os demais filmes distintos — **sem repetir
+  capa nem título equivalente** (dedupe por título/capa + regra de imagem
+  nunca repetida), mantendo o Hero populado e funcional.
+- A ordem vale para o Hero, para a resolução de wallpapers e para o
+  pré-carregamento (lançamentos resolvem primeiro).
+
+Validação: 9 verificadores (R3–R11) todos OK + acorn ES2020 em todos os
+scripts + apksigtool v2/v3 verified + CMS PKCS7 com o certificado do app +
+certificado idêntico ao v10 (mesma chave de assinatura) + `unzip -t` sem erros.
 
 ## Rodada 10 — Hero com 12 a 30 filmes + pré-carregamento adiantado dos wallpapers
 
