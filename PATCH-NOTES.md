@@ -10,8 +10,9 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 
 | File | What it is |
 | --- | --- |
-| `VITRA-Player-3.0.4-corrigido-v4.apk` | **Current** release APK (v1 + v2 + v3 signature schemes), **same key as v3** |
-| `VITRA-Player-3.0.4-corrigido-v3.apk` | Previous release (rodada 3), kept intact |
+| `VITRA-Player-3.0.4-corrigido-v5.apk` | **Current** release APK (v1 + v2 + v3 signature schemes), **same key as v4** |
+| `VITRA-Player-3.0.4-corrigido-v4.apk` | Rodada 4 release, kept intact |
+| `VITRA-Player-3.0.4-corrigido-v3.apk` | Rodada 3 release, kept intact |
 | `VITRA-Player-3.0.4-corrigido-v2.apk` | Rodada 2 release, kept intact in the repository and in Dropbox |
 | `VITRA-Player-3.0.4-corrigido.apk` | Rodada 1 release, kept intact |
 | `assets-corrigidos/index.html` | Standalone patched main app |
@@ -22,18 +23,54 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 | `apk_work/patch_round2.py` | Rodada 2 patcher (Hero, logos, coração, loading, EPG) |
 | `apk_work/patch_round3.py` | Rodada 3 patcher (11 critérios abaixo) |
 | `apk_work/patch_round4.py` | Rodada 4 patcher (5 pontos do usuário + logos, ver abaixo) |
+| `apk_work/patch_round5.py` | Rodada 5 patcher (5 ajustes finos, ver abaixo) |
 | `apk_work/build_apk.py` | ZIP rebuild + v1/v2/v3 signer + self-verifier |
 | `apk_work/verify_patch.py` | Rodada 1 acceptance checker |
 | `apk_work/verify_round2.py` | Rodada 2 acceptance checker + signature comparison |
 | `apk_work/verify_round3.py` | Rodada 3 acceptance checker + signature comparison |
 | `apk_work/verify_round4.py` | Rodada 4 acceptance checker + signature comparison |
+| `apk_work/verify_round5.py` | Rodada 5 acceptance checker + signature comparison |
 
 ## Download (Dropbox, link direto)
 
-`https://www.dropbox.com/scl/fi/jrvvyh87yc82nbbr0ehxn/VITRA-Player-3.0.4-corrigido-v4.apk?rlkey=9ep3hhsj61j7fw6rmeudu9hmz&dl=1`
+`https://www.dropbox.com/scl/fi/larbjz0ginu9qjc2yckj1/VITRA-Player-3.0.4-corrigido-v5.apk?rlkey=u86ffql6nfp3h4xvesclicfiv&dl=1`
 
-SHA-256: `39654002ccb00a6dc8166fc41ab7b5d4521d58daa558e4cd224bc2a56d5b2807`
-(6,953,865 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores)
+SHA-256: `cccceedb06f4af26c50f110f0590c3a0873800d16e0f7f39c57fac26d5a26ec8`
+(6,954,998 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores)
+
+## Rodada 5 — 5 ajustes finos
+
+1. **Foco no modo TV adaptado ao formato real dos botões.** O anel de seleção
+   usava `outline` (retangular nas WebViews antigas, ignorava o desenho do
+   botão). Agora é `box-shadow` inset, que acompanha o `border-radius` de cada
+   controle — pílulas, ícones e cards recebem anel no próprio formato — sem
+   `scale`/`transform` que desalinhasse a moldura.
+2. **Logos dos canais — causa raiz (incluindo Globo).** O gerador de lista
+   fabricava URLs a partir de palavras-chave do catálogo (ex.: `logo: "gen"` →
+   `https://host/gen`); essa URL respondia 200 (página do servidor) e o `<img>`
+   nunca disparava `onerror` — o logo ficava vazio para sempre. Agora valores
+   que não parecem URL/caminho nunca viram URL, e a resolução do Stick TV
+   (`safeURL(x.stream_icon)` no Xtream, `safeURL(tvg-logo)` no M3U) voltou a
+   ser a primeira escolha; a lista de candidatas + retry + fallback continuam
+   como reforço.
+3. **Fluxo de cliques na tela EPG.** Canal atual/confirmado (veio de um canal
+   em tela cheia ou já está no mini): **1 clique já abre em tela cheia**. Canal
+   novo: **1 clique reproduz no mini player** e o **+1 clique abre em tela
+   cheia** (a confirmação é marcada ao abrir o player).
+4. **Continuidade de reprodução.** Mini → tela cheia do mesmo canal não para
+   mais o mini antes (o pipeline do Media3 é reutilizado — sem reinício), e
+   tela cheia → guia/tela de canais retoma o MESMO stream sem zerar o estado
+   (`vitraMiniAlive`/`vitraKeepStream`); o player embutido também não reinicia
+   o `<video>` quando é o mesmo stream (`sameSrc`).
+5. **Hero somente com wallpaper real.** A lista do Hero agora é filtrada por
+   quem tem wallpaper válido (`heroHasWallpaper`); se o wallpaper não carregar,
+   o filme sai do Hero em definitivo (`heroWallpaperFailed`) e o hero rotaciona
+   para o próximo — nenhum filme sem wallpaper entra em hipótese alguma.
+
+Validação: `verify_patch` (R1), `verify_round2` (R2), `verify_round3` (R3),
+`verify_round4` (R4) e `verify_round5` (R5) 100% OK; `apksigtool` v2/v3
+verified; CMS PKCS#7 OK; `unzip -t` OK; JS dos 3 payloads validado com `acorn`;
+diff vs v4 = apenas os 2 assets + os 3 arquivos de assinatura.
 
 ## Rodada 4 — 5 pontos do usuário + logotipos dos canais
 

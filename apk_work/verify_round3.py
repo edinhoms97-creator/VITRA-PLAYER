@@ -121,14 +121,14 @@ chk("chave de capa/imagem", "function heroImageKey(item)" in idx)
 chk("dedupe por nome + mesma capa", "function dedupeHeroMovies(list)" in idx
     and "names.has(nk)" in idx and "images.has(ik)" in idx
     and "DEMO_MOVIE_OBJECTS.has(item)" in idx)
-chk("Hero usa lista dedupe de filmes distintos",
-    "heroCandidates = dedupeHeroMovies(sortedHomeMovies());" in idx)
+chk("Hero usa lista dedupe de filmes distintos (R5: filtrada por wallpaper)",
+    "heroCandidates = dedupeHeroMovies(sortedHomeMovies()).filter((pair) => heroHasWallpaper(pair[0]));" in idx)
 
 print("\n=== 2) FOCO D-PAD SEGUE CONTORNO / BORDAS ===")
-chk("index: anel interno sem transform/scale",
+chk("index: anel interno sem transform/scale (R5: box-shadow adaptativo)",
     "[data-f]:focus," in idx and "transform:none!important;" in idx
-    and "outline:2px solid #FFFFFF!important;" in idx
-    and "outline-offset:-2px!important;" in idx)
+    and "outline:none!important;" in idx
+    and "box-shadow:inset 0 0 0 2.5px #FFFFFF," in idx)
 for nm, s in players:
     chk("%s: foco no contorno do botao/card" % nm,
         ".focusable:focus{outline:2px solid #FFFFFF!important;outline-offset:-2px!important;" in s)

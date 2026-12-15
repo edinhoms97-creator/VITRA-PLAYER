@@ -123,11 +123,11 @@ chk("channelLogoURL() definido", "function channelLogoURL(info, session)" in idx
 chk("logoFor() usa a lista de logos + fallback",
     'const urls = channelLogoList(c, app.session), fallback = logo(c.logo, c);' in idx
     and 'class="logo-fallback" hidden' in idx)
-chk("Xtream: logo resolvido de campos alternativos",
-    'image: channelLogoURL(x, app.session), raw: x' in idx)
+chk("Xtream: logo resolvido de campos alternativos (Stick TV primeiro)",
+    'image: safeURL(x.stream_icon) || channelLogoURL(x, app.session), raw: x' in idx)
 chk("M3U: tvg-logo e aliases",
     'image: attr("tvg-logo") || attr("tvg_logo") || attr("logo") || attr("tvg-logo-small")' in idx
-    and 'image: channelLogoURL(info, null), raw: info' in idx)
+    and 'image: safeURL(info.image) || channelLogoURL(info, null), raw: info' in idx)
 chk("aliases de provedor cobertos",
     all('"%s"' % k in idx for k in ["stream_icon", "stream_icon_big", "logo_url",
                                    "tvg_logo", "channel_logo", "icon", "thumbnail"]))

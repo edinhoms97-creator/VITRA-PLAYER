@@ -880,9 +880,15 @@ html.tv-performance #channelPanel{-webkit-backdrop-filter:none!important;backdro
     state.paint(0);
     $("ui").classList.remove("is-paused");
     if (srcUrl && !NATIVE) {
-      vid.src = srcUrl;
-      vid.play().catch(() => {
-      });
+      /* Rodada 5 (4): nao reiniciar quando e o MESMO stream (continuidade
+         mini <-> tela cheia). */
+      const sameSrc = vid.getAttribute("src") &&
+        (vid.getAttribute("src") === srcUrl || vid.currentSrc === srcUrl);
+      if (!(sameSrc && !vid.paused)) {
+        vid.src = srcUrl;
+        vid.play().catch(() => {
+        });
+      }
     }
     wake();
     setTimeout(() => {

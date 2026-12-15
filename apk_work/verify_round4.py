@@ -269,14 +269,14 @@ pres = [
     ("heroBackdropURLs", "Hero wallpapers (backdrops)"),
     ('storage.get("accounts"', "persistencia de login"),
     ("function dedupeHeroMovies(list)", "dedupe do Hero"),
-    ("heroCandidates = dedupeHeroMovies(sortedHomeMovies());", "pipeline do Hero"),
+    ("heroCandidates = dedupeHeroMovies(sortedHomeMovies())", "pipeline do Hero"),
     ("const DEMO_MOVIE_OBJECTS = new Set(demoM);", "filtro de demos"),
     ("function showVitraBoot()", "boot show"),
     ("function hideVitraBoot()", "boot hide"),
     ("vitraNativeBackBoot", "back nativo (R1/R2)"),
     ("if (black) black.hidden = switching;", "troca sem preto (R3)"),
     ("if (spinner) spinner.hidden = !switching;", "spinner na troca (R3)"),
-    ("outline:2px solid #FFFFFF!important;", "anel de foco #FFFFFF"),
+    ("inset 0 0 0 2.5px #FFFFFF", "anel de foco adaptativo (R5)"),
     ("channel-logo", "estilo de logo dos canais"),
 ]
 for token, label in pres:
