@@ -8,9 +8,9 @@ import re
 import struct
 import zipfile
 
-FINAL = os.environ.get("VITRA_APK", "VITRA-Player-3.0.4-corrigido-v2.apk")
+FINAL = os.environ.get("VITRA_APK", "VITRA-Player-3.0.4-corrigido-v3.apk")
 # Build anterior, mantida no repositorio para comparar a assinatura.
-PREV = os.environ.get("VITRA_PREV_APK", "VITRA-Player-3.0.4-corrigido.apk")
+PREV = os.environ.get("VITRA_PREV_APK", "VITRA-Player-3.0.4-corrigido-v2.apk")
 
 fails = []
 
@@ -160,7 +160,7 @@ chk("index: overlay escondido em iframe/nativo/externo",
     and "    hideVitraBoot();\n    if (window.VitraAndroid)" in idx)
 for nm, s in [("primeon-player.html", pl), ("primePage embutido", emb)]:
     chk("%s: overlay + spinner + tela preta" % nm,
-        '<div id="bootOverlay"><div class="boot-spinner"></div></div>' in s
+        re.search(r'<div id="bootOverlay"(?: hidden)?><div class="boot-spinner"></div></div>', s) is not None
         and "@keyframes boot-spin" in s and "#bootOverlay{" in s)
     chk("%s: controles escondidos enquanto carrega" % nm,
         "#app.is-booting #ui" in s)

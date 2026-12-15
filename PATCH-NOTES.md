@@ -10,35 +10,38 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 
 | File | What it is |
 | --- | --- |
-| `VITRA-Player-3.0.4-corrigido-v2.apk` | **Current** release APK (v1 + v2 + v3), **same key as the previous build** |
-| `VITRA-Player-3.0.4-corrigido.apk` | Previous release, kept intact in the repository and in Dropbox |
+| `VITRA-Player-3.0.4-corrigido-v3.apk` | **Current** release APK (v1 + v2 + v3 signature schemes), **same key as v2** |
+| `VITRA-Player-3.0.4-corrigido-v2.apk` | Previous release, kept intact in the repository and in Dropbox |
+| `VITRA-Player-3.0.4-corrigido.apk` | Rodada 1 release, kept intact |
 | `assets-corrigidos/index.html` | Standalone patched main app |
 | `assets-corrigidos/primeon-player.html` | Standalone patched native/browser player page |
 | `signing/vitra-release-key.p12` | Signing key (alias `vitrarelease`, password in `signing/senha-keystore.txt`) |
 | `signing/certificado.pem` | Public certificate |
-| `apk_work/patch_assets.py` | Rodada 1 patcher + EPG/loading CSS base |
+| `apk_work/patch_assets.py` | Rodada 1 patcher + EPG/loading CSS base (orchestrates all rounds) |
 | `apk_work/patch_round2.py` | Rodada 2 patcher (Hero, logos, coração, loading, EPG) |
+| `apk_work/patch_round3.py` | Rodada 3 patcher (11 critérios abaixo) |
 | `apk_work/build_apk.py` | ZIP rebuild + v1/v2/v3 signer + self-verifier |
 | `apk_work/verify_patch.py` | Rodada 1 acceptance checker |
 | `apk_work/verify_round2.py` | Rodada 2 acceptance checker + signature comparison |
+| `apk_work/verify_round3.py` | Rodada 3 acceptance checker + signature comparison |
 
 ## Download (Dropbox, link direto)
 
-`https://www.dropbox.com/scl/fi/b7yn42drtco3yrrpij4tr/VITRA-Player-3.0.4-corrigido-v2.apk?rlkey=o977et8ogcr10d39yffn6dup8&dl=1`
+`https://www.dropbox.com/scl/fi/ela2o50f7e5jjmr8fsdpe/VITRA-Player-3.0.4-corrigido-v3.apk?rlkey=8b6h9zxtmtyg9ubaz70szbdgf&dl=1`
 
-Public, viewer, download enabled, no expiry. 6,941,440 bytes,
-SHA-256 `9580f3efd1a37e6dbd7c2bfcb77928d355ac16c4142934a9c4b88062480ed737`,
-Dropbox content hash `282fff267c2cb976f641badc1ce7314f58987079f33de34077abf2ce15594528`.
+Public, viewer, download enabled, no expiry. 6,950,636 bytes, SHA-256
+`b614feb31c7dfe86cfa20daec3e4ff25ab389bd061c09ed021a616db23ca06ce`,
+Dropbox content hash
+`c6aa8efa448288b1ddd1aed6f0f34e8834bb44112aad71f8b43d253fb166542b`.
 
 ## Installation — update without uninstalling
 
-The release is signed with **exactly the same key/certificate** as the previous
-`VITRA-Player-3.0.4-corrigido.apk` build (preserved in the repo and Dropbox)
-(`C=BR, O=VITRA, CN=VITRA Player
-Patched Release`, cert SHA-256
-`a22711fc13cd2c710d6e5a4b758fb20f24cb46d893232906753c057ad51f8983`).
-Package, versionCode and targetSdk are unchanged, so it installs **over the
-previous build as a normal update, preserving the login session and data**.
+The release is signed with **exactly the same key/certificate** as
+`VITRA-Player-3.0.4-corrigido-v2.apk` (preserved in the repo and Dropbox):
+`C=BR, O=VITRA, CN=VITRA Player Patched Release`, cert SHA-256
+`a22711fc13cd2c710d6e5a4b758fb20f24cb46d893232906753c057ad51f8983`.
+Package, versionCode and targetSdk are unchanged, so it installs **over v2 as
+a normal update, preserving the login session and data**.
 
 > Only if the device still has the **original** factory APK
 > (`CN=VITRA Player Validation Release`) do you need to uninstall it first —
@@ -50,7 +53,60 @@ so future builds stay updatable.
 
 ---
 
-# Rodada 2 (this release)
+# Rodada 3 (this release) — 11 critérios
+
+1. **Hero em conta real/paga** — `DEMO_MOVIE_OBJECTS` exclui itens e
+   wallpapers do modo demonstração; `heroTitleKey()` normaliza acentos, ano e
+   sufixos `(L)` / `[LEG]` / `Dublado` / `HD`; `heroImageKey()` + `dedupeHeroMovies()`
+   removem variantes e capas iguais e completam o Hero com outros filmes distintos.
+2. **Foco D-pad fiel ao contorno** — anel interno `outline-offset:-2px`,
+   `transform:none!important` e `box-shadow:inset` no app e no player. A moldura
+   acompanha botões/cards sem `scale()` desalinhado e sem ser cortada por
+   `overflow:hidden`.
+3. **EPG: autoplay no mini player** — `selectGuide()` passa a chamar
+   `scheduleMini()` a cada seleção de canal; o `ACT.epgselect` da rodada 2
+   (1º clique autoplay / 2º player completo) foi preservado.
+4. **Guia do player: 2 itens por vez** — `GUIDE_SIZE = 2`, janela fixa de
+   84 px (76 px no mobile), `guideRender()` / `guideStep()` andam 1 linha por
+   vez e o D-pad mantém o item selecionado inteiro, sem clipar.
+5. **Lista de canais no canto esquerdo** — novo `#channelPanel` com
+   `left:24px`, `bottom:68px`, `width:400px`, `max-height:28vh`, mesma
+   proporção/alinhamento do `#epgPanel` (que fica à direita).
+6. **Troca de canal sem caixa preta** — `#vitra-switch` / `#switchOverlay` são
+   overlays **transparentes de tela inteira** com apenas o spinner; a tela
+   preta (`#vitra-boot` / `#bootOverlay`) aparece **somente no 1º canal** ao
+   entrar em reprodução. O app envia `channelSwitch` ao iframe e o player
+   nativo usa `window.VitraBootShow(true)`.
+7. **Detalhes + pasta Watch List** — `.detail-layout` / `.detail-copy`
+   separam capa e textos com 48 px de gap e divisória; `mPills()` e `sPills()`
+   inserem **Watch List antes de `TODOS` / `Todas`**, com filtro real via
+   `mList()` / `sList()` e `state.wl`.
+8. **QR Code no login** — link decodificado da imagem: `https://wa.link/dlcvup`.
+   No celular vira `.qr-link[data-a=qrlink]` clicável e abre o link; em TV/Box
+   (`tvLayoutEnabled()` / `tvDevice()`) permanece `.qr-static`, sem depender de
+   clique.
+9. **Cache da lista** — snapshot de `CH`, `M`, `S`, categorias, pills e EPG em
+   blocos de 800 kB no `localStorage`; `restoreActiveSession()` restaura o
+   catálogo e vai direto para a Home (`finish(true)`), com
+   `refreshCachedCatalogInBackground()` atualizando Xtream/EPG em silêncio.
+   `ACT.demo` / `ACT.disconnect` limpam o ponteiro do cache.
+10. **Listas Salvas sem bordas cortadas** — `.saved-overlay`, `.saved-box`,
+    `.saved-items` e `.saved-item` ganham padding, `box-sizing`,
+    `overflow:visible` e largura integral; ajustes específicos para
+    `html.tv-layout` e `@media(max-width:820px)` (mobile).
+11. **Canais Recentes sem corte** — `#s-home .recent-scroll` e `.rc` ganham
+    padding/margens internos e `scroll-padding`, mantendo o anel de seleção
+    visível na Home.
+
+Também foram preservados integralmente os comportamentos das rodadas 1 e 2:
+`inset` expandido, play/pause centralizado, EPG mais baixo sem cobrir o botão,
+logos, coração unificado, wallpapers, `• offline`, persistência de login e
+foco branco `#FFFFFF`. Os `<style>` do player standalone e do `primePage`
+embutido continuam byte-idênticos.
+
+---
+
+# Rodada 2 (previous release)
 
 ### 1. Same signature / direct update
 `build_apk.py` now loads the saved PKCS#12 key instead of generating a new one.
@@ -121,7 +177,7 @@ embedded player `<style>` blocks remain byte-identical.
 
 ---
 
-## Verification performed
+## Verification performed (v3)
 
 - `apksigtool verify` → `v2 verified`, `v3 verified` (independent verifier).
 - `openssl cms -verify` → detached v1 PKCS#7 over `.SF` verified.
@@ -129,27 +185,35 @@ embedded player `<style>` blocks remain byte-identical.
   signedData, certificate/public-key match, all 304 v1 entry digests,
   4-byte `STORED` alignment, 4096-byte signing block — all OK.
 - `unzip -t` → no errors in any of the 307 entries.
-- `verify_patch.py` (rodada 1 regression) → **all OK**.
-- `verify_round2.py` (rodada 2 + identical signature) → **all OK**.
+- `verify_patch.py` (rodada 1 regression) → **72 checks OK**.
+- `verify_round2.py` (rodada 2 + identical signature vs v2) → **55 checks OK**.
+- `verify_round3.py` (11 critérios + assinatura) → **75 checks OK**.
 - `androguard` → `br.com.vitraplayer`, `3.0.4`, minSdk 23, targetSdk 34.
 - `acorn` (ES2020) parses all `<script>` blocks in `index.html`,
-  `primeon-player.html` and the embedded base64 `primePage`.
+  `primeon-player.html` and the embedded base64 `primePage`, both in the
+  workspace assets and inside the final APK.
+- Certificados v2/v3 do v3 são byte-idênticos aos do v2 e ao
+  `signing/vitra-release-key.p12`; apenas 2 assets + 3 arquivos de assinatura
+  mudaram em relação ao APK original.
 
 ## Rebuilding
 
 ```bash
-.venv/bin/python apk_work/patch_assets.py    # original APK -> patched assets
+.venv/bin/python apk_work/patch_assets.py    # original APK -> patched assets (R1+R2+R3)
 cp apk_work/patched/assets/* assets-corrigidos/
 .venv/bin/python apk_work/build_apk.py       # rebuild + sign (same key) + verify
+export VITRA_APK=VITRA-Player-3.0.4-corrigido-v3.apk
+export VITRA_PREV_APK=VITRA-Player-3.0.4-corrigido-v2.apk
 .venv/bin/python apk_work/verify_patch.py
 .venv/bin/python apk_work/verify_round2.py
+.venv/bin/python apk_work/verify_round3.py
 ```
 
-`build_apk.py` writes `VITRA-Player-3.0.4-corrigido-v2.apk` by default; pass
+`build_apk.py` writes `VITRA-Player-3.0.4-corrigido-v3.apk` by default; pass
 another filename as the first argument for a future release. The verifiers read
 the same filename by default and accept `VITRA_APK=<file>` as an override.
-`verify_round2.py` compares the signature against
-`VITRA-Player-3.0.4-corrigido.apk` (override with `VITRA_PREV_APK`).
+`verify_round2.py` / `verify_round3.py` compare the signature against
+`VITRA-Player-3.0.4-corrigido-v2.apk` (override with `VITRA_PREV_APK`).
 
 Requires `cryptography`, `asn1crypto`, `apksigtool`, `androguard`, `acorn` and
 the original APK at `dropbox/VITRA-Player.apk` (fetch with the Dropbox

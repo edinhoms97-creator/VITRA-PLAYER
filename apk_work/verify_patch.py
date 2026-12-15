@@ -8,7 +8,7 @@ import zipfile
 
 import os
 
-FINAL = os.environ.get("VITRA_APK", "VITRA-Player-3.0.4-corrigido-v2.apk")
+FINAL = os.environ.get("VITRA_APK", "VITRA-Player-3.0.4-corrigido-v3.apk")
 ORIG = "dropbox/VITRA-Player.apk"
 STANDALONE = "assets-corrigidos"
 
