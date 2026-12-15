@@ -10,7 +10,8 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 
 | File | What it is |
 | --- | --- |
-| `VITRA-Player-3.0.4-corrigido-v6.apk` | **Current** release APK (v1 + v2 + v3 signature schemes), **same key as v5** |
+| `VITRA-Player-3.0.4-corrigido-v7.apk` | **Current** release APK (v1 + v2 + v3 signature schemes), **same key as v6** |
+| `VITRA-Player-3.0.4-corrigido-v6.apk` | Rodada 6 release, kept intact |
 | `VITRA-Player-3.0.4-corrigido-v5.apk` | Rodada 5 release, kept intact |
 | `VITRA-Player-3.0.4-corrigido-v4.apk` | Rodada 4 release, kept intact |
 | `VITRA-Player-3.0.4-corrigido-v3.apk` | Rodada 3 release, kept intact |
@@ -26,6 +27,7 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 | `apk_work/patch_round4.py` | Rodada 4 patcher (5 pontos do usuário + logos, ver abaixo) |
 | `apk_work/patch_round5.py` | Rodada 5 patcher (5 ajustes finos, ver abaixo) |
 | `apk_work/patch_round6.py` | Rodada 6 patcher (wallpaper no banner dos detalhes) |
+| `apk_work/patch_round7.py` | Rodada 7 patcher (TMDB nos heroes, logos por familia, EPG livre, excluir lista, foco do player) |
 | `apk_work/build_apk.py` | ZIP rebuild + v1/v2/v3 signer + self-verifier |
 | `apk_work/verify_patch.py` | Rodada 1 acceptance checker |
 | `apk_work/verify_round2.py` | Rodada 2 acceptance checker + signature comparison |
@@ -33,13 +35,55 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 | `apk_work/verify_round4.py` | Rodada 4 acceptance checker + signature comparison |
 | `apk_work/verify_round5.py` | Rodada 5 acceptance checker + signature comparison |
 | `apk_work/verify_round6.py` | Rodada 6 acceptance checker + signature comparison |
+| `apk_work/verify_round7.py` | Rodada 7 acceptance checker + signature comparison |
 
 ## Download (Dropbox, link direto)
 
-`https://www.dropbox.com/scl/fi/3f8f4rgct216vdeb9864h/VITRA-Player-3.0.4-corrigido-v6.apk?rlkey=89bocmp15ygj2jjnbigd4uwe3&dl=1`
+`https://www.dropbox.com/scl/fi/1bzx91b3ze8vgmdcgf4pu/VITRA-Player-3.0.4-corrigido-v7.apk?rlkey=xbo9hhglu9pw9bjl8yiy7lq79&dl=1`
+(6,958,873 bytes; 307 entradas; v1 + v2 + v3)
 
-SHA-256: `e111608bd471bf710d3616d9bdd6f571f0c35bd752c11611b27c327f726eda3f`
-(6,955,192 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores)
+SHA-256: `1fa7aeb81160752030376010a15a8993bb8664e945353757ee102e44816be54b`
+(6,958,873 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores)
+
+## Rodada 7 — TMDB nos heroes, logos por familia, EPG livre, excluir lista, foco do player
+
+Cinco ajustes pedidos (o wallpaper dos detalhes da Rodada 6 foi mantido e
+estendido):
+
+- **(A) Arte oficial do TMDB nos heros + minimo 12 wallpapers/titulos no hero
+  da home** — chaves TMDB do usuario embutidas; `tmdbArtwork()` busca
+  wallpapers 16:9 (`w1280`) e capas (`w780`) com match por titulo normalizado
+  + ano (pt-BR). Vale para o hero da home (`heroWallpaper`) e para os heroes de
+  detalhes de filmes/series (`ensureBackdrop` agora consulta o TMDB ANTES de
+  TVMaze/iTunes). `fillHeroPool()` completa a grade do hero ate
+  `HERO_MIN_SLIDES = 12` titulos distintos (wallpapers diferentes), usando o
+  TMDB quando o catalogo nao tem arte; titulos repetidos/imagens iguais sao
+  pulados.
+- **(B) Heranca de logo por familia/marca normalizada** — `channelFamilyKey()`
+  remove sufixos de qualidade/formato (4K, FHD, HD, SD, H265, HEVC...), UF
+  (RJ, SP...), numeros de feed (SporTV 2) e "ao vivo", preservando marcas
+  distintas (`globo` != `globonews` != `sportv` != `premiere`...). Canais sem
+  logo herdam a logo valida de um canal da MESMA familia (Globo RJ <- Globo SP;
+  "Sport TV HD" <- SporTV) e nunca cruzam marcas (GloboNews nao pega logo da
+  Globo; BandNews != Band; HBO Max != HBO). A logo propria valida e sempre
+  mantida. Testado: 22 casos + 5 regras duras de marca (node).
+- **(C) EPG com navegacao livre (mobile e TV)** — mover o foco (setas/toque)
+  no guia NAO seleciona nem troca mais o canal (antes cada passo disparava
+  `selectGuide` e trocava o mini player); o cursor visual acompanha o foco e o
+  mini do canal atual continua rodando. Somente o **Enter** (ou toque) roda no
+  player: 1o Enter abre no mini, 2o abre em tela cheia (comportamento R5
+  preservado).
+- **(D) Excluir lista salva na tela de login** — cada lista em LISTAS SALVAS
+  ganhou o botao **EXCLUIR**, com confirmacao em 2 passos (EXCLUIR ->
+  CONFIRMAR?) para nao perder credenciais por acidente no D-pad.
+- **(E) Selecao do player segue o formato do botao** — removido o outline
+  retangular (`.focusable:focus` e `.guide-row:focus`) que aparecia junto da
+  selecao arredondada; a selecao (box-shadow interno) segue o border-radius de
+  cada botao/card em todo o app (player standalone e embutido).
+
+Validação: `verify_patch` … `verify_round7` (7/7 OK); `apksigtool` v2/v3
+verified; CMS PKCS#7 OK; `unzip -t` OK; JS validado com `acorn`; diff vs v6 =
+`assets/index.html` + `assets/primeon-player.html` + 3 assinaturas.
 
 ## Rodada 6 — wallpaper real no banner da tela de detalhes (filmes e séries)
 

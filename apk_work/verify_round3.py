@@ -131,7 +131,7 @@ chk("index: anel interno sem transform/scale (R5: box-shadow adaptativo)",
     and "box-shadow:inset 0 0 0 2.5px #FFFFFF," in idx)
 for nm, s in players:
     chk("%s: foco no contorno do botao/card" % nm,
-        ".focusable:focus{outline:2px solid #FFFFFF!important;outline-offset:-2px!important;" in s)
+        ".focusable:focus{outline:none!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.92)" in s)
 
 print("\n=== 3) EPG: SELECAO AUTOPLAY NO MINI PLAYER ===")
 m = re.search(r"function selectGuide\(c\) \{(.*?)\n\}", idx, re.S)

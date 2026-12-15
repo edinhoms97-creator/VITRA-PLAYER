@@ -121,7 +121,8 @@ chk("uma unica implementacao de logoFor()",
     idx.count("function logoFor(") == 1 and "logoFor = (c)" not in idx)
 chk("channelLogoURL() definido", "function channelLogoURL(info, session)" in idx)
 chk("logoFor() usa a lista de logos + fallback",
-    'const urls = channelLogoList(c, app.session), fallback = logo(c.logo, c);' in idx
+    'let urls = channelLogoList(c, app.session);' in idx
+    and 'const fallback = logo(c.logo, c);' in idx
     and 'class="logo-fallback" hidden' in idx)
 chk("Xtream: logo resolvido de campos alternativos (Stick TV primeiro)",
     'image: safeURL(x.stream_icon) || channelLogoURL(x, app.session), raw: x' in idx)

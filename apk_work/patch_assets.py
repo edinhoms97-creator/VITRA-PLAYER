@@ -29,6 +29,7 @@ from patch_round3 import patch_index_round3, patch_player_round3
 from patch_round4 import patch_index_round4, patch_player_round4
 from patch_round5 import patch_index_round5, patch_player_round5  # noqa: E402
 from patch_round6 import patch_index_round6  # noqa: E402  # noqa: E402
+from patch_round7 import patch_index_round7, patch_player_round7  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRACTED = os.path.join(ROOT, "apk_work", "extracted", "assets")
@@ -183,6 +184,9 @@ def patch_player(text, label):
     # (d4) rodada 5: continuidade — load() nao reinicia o mesmo stream
     text, report = patch_player_round5(text, report)
 
+    # (d5) rodada 7: selecao do foco segue o formato do botao (sem outline retangular)
+    text, report = patch_player_round7(text, report)
+
     # (e) sanidade: nenhum `inset:` como propriedade restante, box-shadow/env preservados
     leftover = re.findall(r"(?<=[;{\n])[ \t]*inset[ \t]*:", text)
     if leftover:
@@ -322,6 +326,10 @@ def patch_index(text):
 
     # --- (3f) rodada 6: wallpaper real no banner da tela de detalhes ---
     text, report = patch_index_round6(text, report)
+
+    # --- (3g) rodada 7: TMDB nos heroes (min 12), logos por familia, EPG livre,
+    #     excluir lista salva, foco do player arredondado ---
+    text, report = patch_index_round7(text, report)
 
     # --- (4) verificacao de preservacao ---
     for token, desc in [

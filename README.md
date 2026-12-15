@@ -3,8 +3,9 @@
 Patched VITRA Player 3.0.4 APK for legacy Android TV WebViews (multi-device:
 TV and mobile layouts, via the in-app mobile/TV settings).
 
-- **`VITRA-Player-3.0.4-corrigido-v6.apk`** — current release APK, signed with
-  the same key as v5 (installs as an update, keeps the session)
+- **`VITRA-Player-3.0.4-corrigido-v7.apk`** — current release APK, signed with
+  the same key as v6 (installs as an update, keeps the session)
+- **`VITRA-Player-3.0.4-corrigido-v6.apk`** — rodada 6 release, preserved
 - **`VITRA-Player-3.0.4-corrigido-v5.apk`** — rodada 5 release, preserved
 - **`VITRA-Player-3.0.4-corrigido-v4.apk`** — rodada 4 release, preserved
 - **`VITRA-Player-3.0.4-corrigido-v3.apk`** — rodada 3 release, preserved
@@ -15,11 +16,11 @@ TV and mobile layouts, via the in-app mobile/TV settings).
 - **`apk_work/`** — patch/build/verify scripts and intermediate files
 - **`signing/`** — the release key used to sign this and future builds
 
-See `PATCH-NOTES.md` for the rodada 6 release: o wallpaper horizontal real do
-título carrega no banner da tela de detalhes (filmes e séries), no mobile e na
-TV — mesma resolução de wallpaper do app (campos alternativos do catálogo/TMDB
-+ `get_vod_info` com `info` e `movie_data`), com presença como no comportamento
-desejado e legibilidade do texto/botões preservada.
+See `PATCH-NOTES.md` for the rodada 7 release (5 ajustes): arte oficial do
+TMDB nos heros (home, filmes e series) com minimo de 12 wallpapers/titulos no
+hero da home, heranca de logo por familia/marca (sem cruzar marcas), EPG com
+navegação livre (so o Enter roda no player), opcao de excluir lista salva no
+login e selecao do player seguindo o formato do botao.
 
 Download (Dropbox, link direto):
-`https://www.dropbox.com/scl/fi/3f8f4rgct216vdeb9864h/VITRA-Player-3.0.4-corrigido-v6.apk?rlkey=89bocmp15ygj2jjnbigd4uwe3&dl=1`
+`https://www.dropbox.com/scl/fi/1bzx91b3ze8vgmdcgf4pu/VITRA-Player-3.0.4-corrigido-v7.apk?rlkey=xbo9hhglu9pw9bjl8yiy7lq79&dl=1`
