@@ -136,12 +136,12 @@ chk("pre-carregamento nas listas/telas (fila + probe de imagem)",
     and 'savePlaylistCache("xtream");\n  preloadTMDBArt();' in idx)
 chk("artefatos prontos ao abrir (writeBackdrop no preload/fillHero)",
     "writeBackdrop(task.key, item.tmdbBackdrop);" in idx
-    and "writeBackdrop(backdropKey(item, \"movie\"), tmdb.backdrop);" in idx)
+    and "writeBackdrop(key, tmdb.backdrop);" in idx)
 
 print("\n== 2) HERO: 12 FILMES, WALLPAPERS FUNCIONAIS, SEM CAPA REPETIDA ==")
 chk("minimo 12 filmes (HERO_MIN_SLIDES=12, fillHeroPool)",
     "const HERO_MIN_SLIDES = 12;" in idx and "function fillHeroPool()" in idx
-    and "if (++attempts > 90) break;" in idx)
+    and "if (++attempts > 160) break;" in idx)
 chk("dedupe por titulo/variante + capa OU wallpaper repetido descarta",
     "function heroImageList(item)" in idx
     and "if (imgs.some((u) => images.has(u))) continue;" in idx

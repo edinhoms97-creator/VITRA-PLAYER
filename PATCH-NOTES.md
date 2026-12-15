@@ -42,13 +42,57 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 
 ## Download (Dropbox, link direto)
 
-`https://www.dropbox.com/scl/fi/q37jhp8e3walau6cstggi/VITRA-Player-3.0.4-corrigido-v9.apk?rlkey=b6npvz5t82y3dd1ez0j1j4sne&dl=1`
+`https://www.dropbox.com/scl/fi/7ngtbjsoldo41c507u9n0/VITRA-Player-3.0.4-corrigido-v10.apk?rlkey=th2x4shq6tyjstm68ohcmkscz&dl=1`
 
-SHA-256: `574e3bfa08de17c4180c03808fa8399ef09e56b351fa94aeaf8a868cb0dea860`
-(6,962,647 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores —
+SHA-256: `a9532ecf5cd082b7fde2f6d9d509bc34cc64fccd8878cba22ae893dad049c3ab`
+(6,963,783 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores —
 update por cima, sem desinstalar)
 
-v8 (rodada anterior): `https://www.dropbox.com/scl/fi/6iesykz16b7lr3r93i24f/VITRA-Player-3.0.4-corrigido-v8.apk?rlkey=2pjmg6xzvqs68hn8yk7o9zlrc&dl=1`
+v9 (rodada anterior): `https://www.dropbox.com/scl/fi/q37jhp8e3walau6cstggi/VITRA-Player-3.0.4-corrigido-v9.apk?rlkey=b6npvz5t82y3dd1ez0j1j4sne&dl=1`
+
+## Rodada 10 — Hero com 12 a 30 filmes + pré-carregamento adiantado dos wallpapers
+
+Dois ajustes (tudo das rodadas 1–9 preservado; mobile e TV):
+
+### 1) Hero da Home com 12 a 30 filmes diferentes e wallpapers visíveis
+
+- **Pool de 12 a 30**: `HERO_MAX_SLIDES = 30` — o Hero cresce até 30 filmes
+  quando o catálogo tem (o piso continua 12; catálogo menor usa o que tem).
+  O dedupe antigo cortava em 20 candidatos; agora vai até 30.
+- **Wallpaper igual entre filmes DISTINTOS não é mais "duplicata"**: antes,
+  dois filmes diferentes que herdavam o mesmo banner genérico do servidor eram
+  descartados juntos (por isso o Hero ficava preso em 1 item). Agora o item
+  com imagem repetida **ganha wallpaper próprio via TMDB** e reentra no Hero
+  com a arte dele; a regra "nunca a mesma imagem na tela" continua valendo
+  (claim por imagem resolvida — imagem já usada fica de fora).
+- **Wallpapers visíveis na mesma lógica/qualidade dos banners de Filmes e
+  Séries**: a Home mostra na hora o wallpaper já resolvido (mesmo cache
+  `backdrops` dos banners de detalhe), sem nova rodada de rede; se ainda não
+  houver cache, o wallpaper é buscado em segundo plano e aparece quando pronto.
+- **Fim da fila indiana**: o `fillHeroPool` resolve as buscas TMDB em paralelo
+  (6 por vez) — antes era 1 busca por vez (>2s cada) e o Hero levava minutos
+  para crescer.
+
+### 2) Pré-carregamento adiantado dos wallpapers (em segundo plano, com cache)
+
+- **Assim que o catálogo inicia** (cache inicial ou rede), o app dispara o
+  pré-carregamento: capas, wallpapers e arte TMDB dos títulos mais prováveis
+  (Hero primeiro, depois os top das telas Filmes/Séries e o catálogo).
+- **Fila maior e mais rápida**: orçamento de buscas 240 → 420, concorrência
+  4 → 6, listas de pré-carregamento maiores (160 filmes da Home, 200 do
+  catálogo, 120 séries).
+- **Itens com wallpaper repetido também são resolvidos na fila** (forçando a
+  busca de arte própria) e **cada arte que chega reabre o pool do Hero** —
+  antes a arte chegava em segundo plano e o Hero nunca era avisado.
+- **Aquecimento do Hero** (`preloadHeroWallpapers`): os wallpapers dos itens
+  do Hero são baixados/verificados em segundo plano antes de você navegar,
+  deixando o cache pronto para a Home, Filmes e Séries.
+- **Mais slides à frente**: o app pré-carrega os próximos 12 itens do Hero
+  (antes 5) para a troca automática já entrar com imagem pronta.
+
+Validação: 8 verificadores (R3–R10) todos OK + acorn ES2020 em todos os
+scripts + apksigtool v2/v3 verified + CMS PKCS7 com o certificado do app +
+certificado idêntico ao v9 (mesma chave de assinatura) + `unzip -t` sem erros.
 
 ## Rodada 9 — capas/wallpapers com fallback seguro + Hero sem imagem repetida
 

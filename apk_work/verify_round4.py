@@ -234,7 +234,7 @@ m = re.search(r"function heroWallpaper\(item, position\) \{.*?\n\}", idx, re.S)
 chk("heroWallpaper emite local + cover + landscape",
     bool(m) and "hero-cover" in m.group(0) and "+ cover + landscape +" in m.group(0))
 chk("preload em background dos proximos wallpapers",
-    "for (let hi = 1; hi <= 5 && hi < list.length; hi++)" in idx
+    "for (let hi = 1; hi <= 12 && hi < list.length; hi++)" in idx
     and "fetchHeroWallpaper(list[(state.heroI + hi) % list.length][0]);" in idx)
 chk("falhas de wallpaper continuam sendo descartadas (verifyLandscape)",
     "function verifyLandscape(url, strict = false)" in idx

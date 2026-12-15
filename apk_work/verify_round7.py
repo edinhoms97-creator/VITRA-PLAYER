@@ -137,7 +137,7 @@ chk("detalhes filmes/series: capa/wallpaper TMDB na renderizacao",
 chk("fillHeroPool: MINIMO 12 wallpapers/titulos (HERO_MIN_SLIDES=12)",
     "const HERO_MIN_SLIDES = 12;" in idx
     and "function fillHeroPool()" in idx
-    and "if (size >= HERO_MIN_SLIDES) break;" in idx)
+    and "if (size >= HERO_MAX_SLIDES) break;" in idx)
 chk("fillHeroPool ligado ao hero (armHero + repaintHero)",
     "function armHero() {\n  fillHeroPool();" in idx
     and "function repaintHero() {\n  fillHeroPool();" in idx)
