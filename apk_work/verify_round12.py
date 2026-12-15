@@ -30,14 +30,13 @@ def main():
     chk("function heroFolderKind(item) {" in idx, "classificacao por pasta (lanc/4k/genero)")
     chk('s.indexOf("lancament") >= 0' in idx and 's.indexOf("4k") >= 0 || s.indexOf("uhd") >= 0' in idx,
         "pastas lancamentos + 4k/uhd reconhecidas (case/acentos)")
-    chk("function heroCompose(list) {" in idx and "const fourK = [], others = [];" in idx,
-        "compositor por lotes")
-    chk("if (fourK.length < 10) fourK.push(pair);" in idx and
-        "others.slice(0, Math.max(5, HERO_PICK_MAX - fourK.length))" in idx,
-        "buckets: ate 5 lancamentos + ate 5 4k (excedente nao volta pelo meio)")
-    chk("if (kind === \"blocked\") continue;" in idx, "nacionais/lançamentos bloqueados (R14)")
+    chk("function heroCompose(list) {" in idx and "const groups = new Map();" in idx,
+        "compositor por generos (lotes)")
+    chk("const take = ent[1].splice(0, 5);" in idx and "while (added) {" in idx,
+        "ondas de 5 por genero (pool completo, R15)")
+    chk("if (heroFolderKind(item) === \"blocked\") continue;" in idx, "nacionais/lançamentos bloqueados (R15)")
     chk("if (!heroHasWallpaper(item)) continue;" in idx, "wallpaper valido obrigatorio (R14)")
-    chk("const HERO_PICK_MAX = 15;" in idx, "teto de 15 titulos (R14)")
+    chk("const HERO_PICK_MAX = 30;" in idx, "teto de 30 titulos (R15)")
     chk("homeListCache = heroCompose(lancamentosFirst(orderItems(M.map((m, i) => [m, i]), \"rated\")));"
         in idx, "home entra por heroCompose (memoizado na R14)")
 
@@ -53,8 +52,8 @@ def main():
     chk('showHeroImage($("#hero .hero-wallpaper", scr()), key, url || appWallpaperSrc(key));' in idx,
         "banner usa fallback do app quando a busca nao achou imagem")
     chk("      heroWallpaperFailed.add(key);\n    }" in idx and
-        idx.count("setTimeout(() => repaintHero(), 400)") == 0,
-        "falha sem loop de repaint (R14: imagem-only)")
+        idx.count("setTimeout(() => repaintHero(), 400)") == 1,
+        "falha sem loop de repaint (retenta com repaint unico, R15)")
 
     print("== slide automatico 5s ==")
     chk("  }, 5e3);" in idx, "timer de 5s")

@@ -36,7 +36,8 @@ from patch_round10 import patch_index_round10  # noqa: E402
 from patch_round11 import patch_index_round11  # noqa: E402
 from patch_round12 import patch_index_round12  # noqa: E402
 from patch_round13 import patch_index_round13  # noqa: E402
-from patch_round14 import patch_index_round14, patch_player_round14  # noqa: E402
+from patch_round14 import patch_index_round14, patch_player_round14
+from patch_round15 import patch_index_round15  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRACTED = os.path.join(ROOT, "apk_work", "extracted", "assets")
@@ -373,6 +374,11 @@ def patch_index(text):
     #     capa, proximo episodio alcancavel ---
     text = patch_index_round14(text)
     report.append("rodada 14: hero 4k/generos + boot blindado + EPG 3d + repaint imagem-only")
+
+    # --- (3p) rodada 15: reversao do repaint TMDB (hero filmes/series volta
+    #     ao que funcionava) + hero da home 30 itens sem lancamentos/nacional ---
+    text = patch_index_round15(text)
+    report.append("rodada 15: reversao repaint TMDB + hero home 30 itens (sem lanc/nacional)")
 
     # --- (4) verificacao de preservacao ---
     for token, desc in [

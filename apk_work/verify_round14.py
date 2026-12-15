@@ -32,8 +32,8 @@ def main():
     pla = open(PLA, encoding="utf-8").read()
     emb = base64.b64decode(re.search(r'const primePage = "([A-Za-z0-9+/=]+)";', idx).group(1)).decode("utf8")
 
-    print("== R14-1: composicao do Hero ==")
-    chk("const HERO_PICK_MAX = 15;" in idx, "teto de 15 titulos")
+    print("== R14-1: composicao do Hero (regras de pasta; alvo regrado pela R15) ==")
+    chk("const HERO_PICK_MAX = 30;" in idx, "teto de 30 titulos (R15)")
     i = idx.find("function heroFolderKind(item) {")
     seg = idx[i:idx.find("function heroCompose")]
     chk('s.indexOf("nacional") >= 0 || s.indexOf("lancament") >= 0' in seg,
@@ -41,17 +41,15 @@ def main():
     chk('s.indexOf("4k") >= 0 || s.indexOf("uhd") >= 0' in seg, "bucket 4k/uhd")
     i = idx.find("function heroCompose(list) {")
     seg = idx[i:idx.find("function heroHasWallpaper")]
-    chk("const fourK = [], others = [];" in seg, "baldes 4k + outros generos")
-    chk("if (fourK.length < 10) fourK.push(pair);" in seg, "ate 10 de 4k")
-    chk("return fourK.concat(others.slice(0, Math.max(5, HERO_PICK_MAX - fourK.length)));" in seg,
-        "5 de outros generos; sem 4k -> +10 (total ate 15)")
-    chk("if (kind === \"blocked\") continue;" in seg, "bloqueados saem da montagem")
+    chk("const groups = new Map();" in seg and "const take = ent[1].splice(0, 5);" in seg,
+        "compositor por generos em ondas de 5 (pool completo)")
+    chk("if (heroFolderKind(item) === \"blocked\") continue;" in seg, "bloqueados saem da montagem")
     chk("safeURL((item && item.tmdbBackdrop) || \"\")" in idx, "wallpaper valido inclui tmdbBackdrop")
     chk("if (!heroHasWallpaper(item)) continue;" in idx, "exige wallpaper valido (dedupe)")
     chk("if (known && !claimHeroWallpaper(known, backdropKey(item, \"movie\"))) continue;" in idx,
         "sem repetir o mesmo item/imagem (repetida derruba)")
-    chk("if (out.length >= HERO_PICK_MAX) break;" in idx, "dedupe respeita teto 15")
-    chk("if (heroMovies().length >= HERO_PICK_MAX) return;" in idx, "pool do Hero fecha em 15")
+    chk("if (out.length >= HERO_PICK_MAX) break;" in idx, "dedupe respeita teto 30")
+    chk("if (heroMovies().length >= HERO_PICK_MAX) return;" in idx, "pool do Hero fecha em 30")
 
     print("== R14-2: boot blindado (trava mobile) ==")
     _w = idx.find("function vitraCacheWrite")
@@ -77,11 +75,13 @@ def main():
         "EPG vazio tambem dispara carregamento")
     chk(idx.count("ensureEpgURL();") >= 4, "ensureEpgURL chamado nos fluxos de carga")
 
-    print("== R14-4: repaint do TMDB so troca imagem ==")
-    chk("chegada de arte atualiza SOMENTE a imagem" in idx, "comentario da regra")
-    chk("repaintHero();" in idx and idx.count("repaintHero();") <= 3,
-        "repaintHero so na troca de slide (advanceHero/repaintHero)")
-    chk("const fb = appWallpaperSrc(key);" in idx, "fallback do banner sem loop de src vazio")
+    print("== R14-4: repaint do TMDB (REVERTIDO na Rodada 15 — volta ao que funcionava) ==")
+    chk(idx.count("if (state.screen === \"home\" && hero && !hero.contains(document.activeElement)) repaintHero();") == 2,
+        "chegada de arte volta a repintar o Hero (2x)")
+    chk("setTimeout(() => repaintHero(), 400)" in idx, "repaint com atraso restaurado")
+    chk("chegada de arte atualiza SOMENTE a imagem" not in idx, "marcador imagem-only ausente")
+    chk('if ((image.getAttribute("src") || "").indexOf("demo-hero-") < 0) image.src = appWallpaperSrc(key);' in idx,
+        "fallback do banner (comportamento original restaurado)")
 
     print("== R14-5/6/7: episodio + player ==")
     chk(".ep[data-f]:focus .eth" in idx and ".ep[data-f]:focus{transform:none!important" in idx,

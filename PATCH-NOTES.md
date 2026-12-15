@@ -627,3 +627,23 @@ Verificadores 3–14: 12/12. Simulação do Hero: com 6 títulos 4K válidos →
 9 de outros gêneros = 15**; sem pasta 4K → **15 de outros gêneros**.
 
 Link: https://www.dropbox.com/scl/fi/wdpuap49rpc8n9y8m04xj/VITRA-Player-3.0.4-corrigido-v14.apk?rlkey=lf5v9qxyedvzep49ly7las632&dl=1
+
+## Rodada 15 — Contenção/finalização: reversão do Hero de Filmes/Séries + Hero da Home em 30 itens
+
+- **Reversão (Filmes e Séries):** os ajustes extras do repaint do TMDB (Rodada 14-4)
+  foram **desfeitos** — a chegada de arte volta a repintar o Hero/banners e o rodapé
+  do `applyBackdrop` voltou ao texto original **exatamente como estava na versão que
+  funcionava**. O restante estável (boot blindado, EPG 3 dias, foco do episódio,
+  player) permanece intacto.
+- **Hero da Home:** pasta **Lançamentos** e pasta **Nacional** (e equivalentes, com
+  acentos/caixa) **anuladas por completo**; o compositor voltou a se alimentar de um
+  pool COMPLETO (reordenado por gênero em ondas de 5) e o Hero **cresce até 30 itens
+  distintos com wallpaper válido, sem repetir item/imagem** — a arte TMDB que chega
+  (agora com repaint restaurado) completa o alvo.
+- Simulação verificada: boot com 3 itens com arte → **30 itens finais**, nenhum de
+  nacional/lançamentos, sem título/capa/wallpaper repetido.
+
+**Entrega:** `VITRA-Player-3.0.4-corrigido-v15.apk` (mesma chave — atualiza por cima,
+sem desinstalar). Verificadores 3–15: 13/13.
+
+Link: https://www.dropbox.com/scl/fi/mdk4gvseinm23esr90ljy/VITRA-Player-3.0.4-corrigido-v15.apk?rlkey=mbwp17vwrmwk7vlubeqc9hxqx&dl=1

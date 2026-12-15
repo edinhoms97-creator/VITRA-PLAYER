@@ -2463,8 +2463,10 @@ function pumpTMDBPreload() {
               writeBackdrop(task.key, item.tmdbBackdrop);
               applyBackdrop(task.key, item.tmdbBackdrop);
               heroCandidates = null;
-              /* Rodada 14 (4): chegada de arte atualiza SOMENTE a imagem
-                 (applyBackdrop/showHeroImage) — sem recarregar componentes. */
+              try {
+                const hero = $("#hero", scr());
+                if (state.screen === "home" && hero && !hero.contains(document.activeElement)) repaintHero();
+              } catch (e) {}
             }
           } else {
             /* Rodada 9 (1): vazio por cancelamento nao trava o item nem a fila. */
@@ -3482,10 +3484,11 @@ function lancamentosFirst(list) {
 /* Rodada 12 (1): composição do Hero por pastas — até 5 de Lançamentos,
    até 5 de 4K/UHD e lotes de 5 por gênero/pasta até 12-30 títulos
    distintos; o restante completa (nunca 1 título). */
-/* Rodada 14 (1): composicao do Hero — ate 10 de pastas 4k + 5 de outros
-   generos (sem nacionais/lançamentos); sem 4k valido -> +10 de outros
-   generos (total ate 15); exige wallpaper valido e sem imagem repetida. */
-const HERO_PICK_MAX = 15;
+/* Rodada 15 (2): Hero da Home — 30 itens distintos com wallpaper valido
+   (sem repetir item/imagem); pasta Lancamentos/Nacional e equivalentes
+   anuladas por completo. O pool e reordenado por genero (ondas de 5) e
+   o compositor cresce ate 30 conforme a arte TMDB chega. */
+const HERO_PICK_MAX = 30;
 function heroFolderKind(item) {
   const s = normLanc((item && item.g) || "") + " " + normLanc((item && item.cat) || "");
   if (s.indexOf("nacional") >= 0 || s.indexOf("lancament") >= 0) return "blocked";
@@ -3493,21 +3496,31 @@ function heroFolderKind(item) {
   return "genre";
 }
 function heroCompose(list) {
-  const fourK = [], others = [];
+  const groups = new Map();
   for (const pair of list) {
     const item = pair && pair[0];
     if (!item) continue;
     /* Rodada 13 (1): itens do catalogo demo somente no modo demonstracao. */
     if (app.mode !== "demo" && DEMO_MOVIE_OBJECTS.has(item)) continue;
-    const kind = heroFolderKind(item);
-    if (kind === "blocked") continue;
-    if (kind === "4k") {
-      if (fourK.length < 10) fourK.push(pair);
-    } else if (others.length < HERO_PICK_MAX) {
-      others.push(pair);
+    /* Rodada 15 (2): Lancamentos/Nacional (e equivalentes) nunca entram. */
+    if (heroFolderKind(item) === "blocked") continue;
+    const g = normLanc((item && item.g) || "") || "outros";
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(pair);
+  }
+  const out = [];
+  let added = true;
+  while (added) {
+    added = false;
+    for (const ent of groups) {
+      const take = ent[1].splice(0, 5);
+      if (take.length) {
+        for (const p of take) out.push(p);
+        added = true;
+      }
     }
   }
-  return fourK.concat(others.slice(0, Math.max(5, HERO_PICK_MAX - fourK.length)));
+  return out;
 }
 let homeListCache = null, homeListStamp = -1;
 const sortedHomeMovies = () => {
@@ -4129,6 +4142,7 @@ function fetchHeroWallpaper(item) {
            slide; o filme volta quando ganhar wallpaper próprio. */
         heroRetryAt.set(key, Date.now() + 20000);
         heroCandidates = null;
+        if (state.screen === "home") setTimeout(() => repaintHero(), 400);
         return "";
       }
       if (heroImages.size >= 24) heroImages.delete(heroImages.keys().next().value);
@@ -4336,8 +4350,10 @@ function fillHeroPool() {
               writeBackdrop(key, tmdb.backdrop);
               heroImages.delete(key);
               heroCandidates = null;
-              /* Rodada 14 (4): chegada de arte atualiza SOMENTE a imagem
-                 (applyBackdrop/showHeroImage) — sem recarregar componentes. */
+              try {
+                const hero = $("#hero", scr());
+                if (state.screen === "home" && hero && !hero.contains(document.activeElement)) repaintHero();
+              } catch (e) {}
             }
           } catch (e) {}
         }));
@@ -4409,8 +4425,7 @@ function applyBackdrop(key, url) {
         return;
       }
       el.classList.remove("landscape");
-      const fb = appWallpaperSrc(key);
-      if (fb && image.getAttribute("src") !== fb && (image.getAttribute("src") || "").indexOf("demo-hero-") < 0) image.src = fb;
+      if ((image.getAttribute("src") || "").indexOf("demo-hero-") < 0) image.src = appWallpaperSrc(key);
     };
     image.onload = settle;
     image.onerror = settle;
