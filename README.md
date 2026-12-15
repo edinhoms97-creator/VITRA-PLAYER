@@ -33,3 +33,8 @@ Download (Dropbox, link direto):
 - Item sem wallpaper/falho usa fallback e continua — nunca mais Hero com 1 título.
 - Cache de todas as capas (memória + localStorage) e Filmes paginado (CARREGAR MAIS).
 - APK: https://www.dropbox.com/scl/fi/g63bggr0rzfnebimgg33o/VITRA-Player-3.0.4-corrigido-v12.apk?rlkey=7swgbzgq17t8y5u5ngmyav1jj&dl=1
+
+### Rodada 13 (demo isolado + TMDB Filmes = Séries)
+- Wallpapers/itens/fallback de demonstração aparecem APENAS no modo demonstração (mobile e TV).
+- Filme abre com `openMovie()` — espelho de `openSeries()`: info + backdrop/capa na mesma hora, `_infoLoaded`/geração/re-render idênticos.
+- APK: https://www.dropbox.com/scl/fi/fh7q1wyscgsi9xx24o0p2/VITRA-Player-3.0.4-corrigido-v13.apk?rlkey=szm1awu9i8ntizonlng3oad7r&dl=1

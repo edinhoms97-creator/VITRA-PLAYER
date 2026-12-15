@@ -128,7 +128,7 @@ chk("wallpaper carregado substitui a capa borrada (classe landscape)",
     and ".backdrop-art.landscape .landscape-img{display:block}" in idx)
 chk("busca disparada ao entrar nas telas (go/rerender)",
     "const goBackdrop = go;" in idx and "const rerenderBackdrop = rerender;" in idx
-    and 'else if (state.screen === "mdetail") ensureBackdrop(state.mv, "movie");' in idx
+    and 'else if (state.screen === "mdetail" && !app.movieLoading && (app.mode !== "xtream" || (state.mv && state.mv._infoLoaded))) ensureBackdrop(state.mv, "movie");' in idx
     and 'else if (state.screen === "sdetail"' in idx)
 
 print("\n== 2) PRESERVACAO R1-R5 ==")

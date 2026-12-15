@@ -35,6 +35,7 @@ from patch_round9 import patch_index_round9  # noqa: E402
 from patch_round10 import patch_index_round10  # noqa: E402
 from patch_round11 import patch_index_round11  # noqa: E402
 from patch_round12 import patch_index_round12  # noqa: E402
+from patch_round13 import patch_index_round13  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRACTED = os.path.join(ROOT, "apk_work", "extracted", "assets")
@@ -359,6 +360,10 @@ def patch_index(text):
     #     anti-1-titulo, slide 5s, cache de capas e Filmes paginado ---
     text = patch_index_round12(text)
     report.append("rodada 12: hero por pastas 12-30 + slide 5s + cache de capas + filmes rapido")
+
+    # --- (3n) rodada 13: demo isolado (so modo demo) + TMDB filmes = series ---
+    text = patch_index_round13(text)
+    report.append("rodada 13: isolamento demo + openMovie igual openSeries")
 
     # --- (4) verificacao de preservacao ---
     for token, desc in [

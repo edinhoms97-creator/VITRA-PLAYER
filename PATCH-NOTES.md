@@ -579,3 +579,24 @@ Terror 5, Drama 5)**. Cenário extremo (12 títulos com a mesma capa do provedor
 12 permanecem no Hero (antes: 1).
 
 Link: https://www.dropbox.com/scl/fi/g63bggr0rzfnebimgg33o/VITRA-Player-3.0.4-corrigido-v12.apk?rlkey=7swgbzgq17t8y5u5ngmyav1jj&dl=1
+
+## Rodada 13 — Modo demonstração isolado (mobile e TV) + TMDB de Filmes = TMDB de Séries
+
+- **Demonstração só no modo demonstração:** os wallpapers demo (`demo-hero-1..4`)
+  e qualquer imagem fallback de demonstração **nunca mais aparecem** no Hero da
+  Home em conta ativa/paga — em modo demo continuam como sempre. Itens do
+  catálogo demo só entram no Hero em modo demonstração (filtro reforçado também
+  no compositor). Vale para mobile e TV (o Hero é o mesmo nos dois).
+- **TMDB de Filmes exatamente como o de Séries:** a abertura de filme agora
+  usa `openMovie()`, espelho linha a linha de `openSeries()` — a info do
+  provedor (`get_vod_info`) + backdrop/capa carregam **na mesma hora** da
+  abertura, com `_infoLoaded`, geração (cancela ao sair da tela) e re-render
+  idênticos aos das séries. As 3 entradas de detalhe (grade/Hero, Watch List,
+  Salvos) passam pelo mesmo fluxo, e o `ensureBackdrop` do detalhe de filme
+  ganhou o mesmo guarda de `_infoLoaded` do detalhe de série. As séries não
+  mudaram nada (a qualidade de carga instantânea foi preservada).
+
+**Entrega:** `VITRA-Player-3.0.4-corrigido-v13.apk` (mesma chave de assinatura —
+atualização direta por cima, sem desinstalar). Verificadores 3–13: 11/11.
+
+Link: https://www.dropbox.com/scl/fi/fh7q1wyscgsi9xx24o0p2/VITRA-Player-3.0.4-corrigido-v13.apk?rlkey=szm1awu9i8ntizonlng3oad7r&dl=1

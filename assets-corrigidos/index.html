@@ -1373,7 +1373,7 @@ const ACT = {
   },
   movie(t) {
     state.mv = M[+t.dataset.v];
-    go("mdetail");
+    openMovie();
   },
   series(t) {
     state.sr = S[+t.dataset.v];
@@ -1419,7 +1419,7 @@ const ACT = {
     if (!w) return;
     if (w.ty === "FILME") {
       state.mv = M.find((m) => m.t === w.t) || mv(w.t, 2023, 7.8, "Drama", w.kind, w.hue, {});
-      go("mdetail");
+      openMovie();
     } else {
       state.sr = S.find((s) => s.t === w.t) || sr(w.t, "2 Temporadas", 2, w.kind, w.hue, ["Drama"]);
       state.season = 1;
@@ -1916,7 +1916,7 @@ function coverCandidate(info, preferred) {
   return "";
 }
 
-const app = { connectGeneration: 0, seriesGeneration: 0, xmlGeneration: 0, mode: "offline", source: null, session: null, favs: storage.get("favs", []), recent: storage.get("recent", []), xml: {}, epgURL: storage.get("epgURL", ""), player: storage.get("player", "internal"), bg: storage.get("bg", ""), episodes: [], loading: false };
+const app = { connectGeneration: 0, seriesGeneration: 0, movieGeneration: 0, xmlGeneration: 0, mode: "offline", source: null, session: null, favs: storage.get("favs", []), recent: storage.get("recent", []), xml: {}, epgURL: storage.get("epgURL", ""), player: storage.get("player", "internal"), bg: storage.get("bg", ""), episodes: [], loading: false };
 state.wl = storage.get("watch", []).filter((w) => w.ty === "FILME" || w.ty === "SÉRIE");
 state.inList = {};
 function syncWatch() {
@@ -2137,6 +2137,8 @@ function cancelPendingRequests() {
   browserRequests.clear();
   app.seriesGeneration = (app.seriesGeneration || 0) + 1;
   app.seriesLoading = false;
+  app.movieGeneration = (app.movieGeneration || 0) + 1;
+  app.movieLoading = false;
   app.xmlGeneration = (app.xmlGeneration || 0) + 1;
   app.connectGeneration = (app.connectGeneration || 0) + 1;
   app.loading = false;
@@ -2888,7 +2890,7 @@ ACT.wl = (t) => {
   if (!w) return;
   if (w.ty === "FILME") {
     state.mv = M.find((x) => x.t === w.t) || w;
-    go("mdetail");
+    openMovie();
   } else {
     state.sr = S.find((x) => x.t === w.t) || w;
     state.season = 1;
@@ -2937,6 +2939,46 @@ async function openSeries() {
     }
   }
 }
+/* Rodada 13 (2): TMDB/detalhe de Filmes exatamente como o de Series —
+   info do provedor + backdrop/capa carregam na mesma hora da abertura,
+   com _infoLoaded, geracao e re-render identicos a openSeries(). */
+async function openMovie() {
+  const selected = state.mv;
+  if (!selected) return;
+  const willLoad = app.mode === "xtream" && !!selected.streamId;
+  selected._infoLoaded = !willLoad;
+  app.movieLoading = willLoad;
+  if (!go("mdetail")) {
+    app.movieLoading = false;
+    return;
+  }
+  const generation = ++app.movieGeneration;
+  if (!willLoad) return;
+  app.movieLoading = true;
+  rerender();
+  try {
+    const data = await api("get_vod_info", { vod_id: selected.streamId });
+    if (generation !== app.movieGeneration || state.mv !== selected || state.screen !== "mdetail") return;
+    if (data && data.info && data.info.plot) selected.syn = esc(data.info.plot);
+    const backdrop = backdropCandidate(data && data.info) || backdropCandidate(data && data.movie_data);
+    if (backdrop) {
+      selected.backdrop = backdrop;
+    }
+    if (!selected.img) {
+      const cover = coverCandidate(data && data.info) || coverCandidate(data && data.movie_data) || coverCandidate(data);
+      if (cover) selected.img = cover;
+    }
+  } catch (e) {
+    if (e.name !== "AbortError" && generation === app.movieGeneration) toast("Não foi possível carregar detalhes: " + e.message);
+  } finally {
+    if (generation === app.movieGeneration) {
+      app.movieLoading = false;
+      selected._infoLoaded = true;
+      if (state.screen === "mdetail" && state.mv === selected) rerender();
+    }
+  }
+}
+
 ACT.series = (t) => {
   state.sr = S[Number(t.dataset.v)];
   state.season = 1;
@@ -3419,6 +3461,8 @@ function heroCompose(list) {
   for (const pair of list) {
     const item = pair && pair[0];
     if (!item) continue;
+    /* Rodada 13 (1): itens do catalogo demo somente no modo demonstracao. */
+    if (app.mode !== "demo" && DEMO_MOVIE_OBJECTS.has(item)) continue;
     const kind = heroFolderKind(item);
     if (kind === "lanc") (lanc.length < 5 ? lanc : overflow).push(pair);
     else if (kind === "4k") (uhd.length < 5 ? uhd : overflow).push(pair);
@@ -3942,6 +3986,9 @@ async function tmdbArtwork(item, kind) {
 /* Rodada 9 (1): wallpapers que ja vem no app (demo-hero-1..4.jpg) - fallback
    seguro do banner quando TMDB/provedor nao traz paisagem valida. */
 function appWallpaperSrc(key) {
+  /* Rodada 13 (1): wallpapers demo (demo-hero-1..4) somente no modo
+     demonstracao — em conta ativa/paga o Hero nunca exibe arquivo demo. */
+  if (app.mode !== "demo") return "";
   const s = String(key || "vitra");
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
@@ -3974,6 +4021,8 @@ function heroLocalURL(position) {
 const heroLocalPreloads = new Map(), heroImages = new Map(), heroPending = new Map();
 const heroRetryAt = new Map();
 function preloadHeroFallback(position) {
+  /* Rodada 13 (1): pre-load de imagem demo somente no modo demonstracao. */
+  if (app.mode !== "demo") return;
   const url = heroLocalURL(position);
   if (!heroLocalPreloads.has(url)) {
     const image = new Image();
@@ -4492,7 +4541,7 @@ function updateVisibleBackdrop() {
         for (let hi = 1; hi <= 12 && hi < list.length; hi++) fetchHeroWallpaper(list[(state.heroI + hi) % list.length][0]);
       }
     }
-  } else if (state.screen === "mdetail") ensureBackdrop(state.mv, "movie");
+  } else if (state.screen === "mdetail" && !app.movieLoading && (app.mode !== "xtream" || (state.mv && state.mv._infoLoaded))) ensureBackdrop(state.mv, "movie");
   else if (state.screen === "sdetail" && !app.seriesLoading && (app.mode !== "xtream" || ((_a = state.sr) == null ? void 0 : _a._infoLoaded))) ensureBackdrop(state.sr, "series");
 }
 const installHeroCatalog = installXtream;
