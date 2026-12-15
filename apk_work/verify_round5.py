@@ -180,7 +180,7 @@ chk("lista do Hero filtrada por wallpaper",
 chk("falha de wallpaper remove o filme do Hero em definitivo",
     "heroWallpaperFailed.add(key);" in idx
     and "heroCandidates = null;" in idx
-    and "setTimeout(() => repaintHero(), 400)" in idx)
+    and "heroRetryAt.set(key, Date.now() + 45000);" in idx)
 chk("demo tambem filtrado",
     ".filter((pair) => heroHasWallpaper(pair[0]));" in idx)
 

@@ -84,7 +84,7 @@ def main():
     check("applyBackdrop: settle com proporcao + fallback demo-hero",
           "const settle = () => {" in index
           and 'el.classList.add("landscape");' in index
-          and 'indexOf("demo-hero-") < 0) image.src = appWallpaperSrc(key);' in index
+          and 'const fb = appWallpaperSrc(key);' in index
           and "if (image.complete) settle();" in index)
     check("applyBackdrop: nao retorna mais sem assentar (bug do src igual)",
           'if (image.getAttribute("src") === url) return;' not in index.split("function applyBackdrop(key, url) {")[1][:600])

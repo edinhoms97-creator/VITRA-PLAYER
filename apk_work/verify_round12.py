@@ -30,16 +30,16 @@ def main():
     chk("function heroFolderKind(item) {" in idx, "classificacao por pasta (lanc/4k/genero)")
     chk('s.indexOf("lancament") >= 0' in idx and 's.indexOf("4k") >= 0 || s.indexOf("uhd") >= 0' in idx,
         "pastas lancamentos + 4k/uhd reconhecidas (case/acentos)")
-    chk("function heroCompose(list) {" in idx and "const lanc = [], uhd = [], overflow = [], groups = new Map();" in idx,
+    chk("function heroCompose(list) {" in idx and "const fourK = [], others = [];" in idx,
         "compositor por lotes")
-    chk("(lanc.length < 5 ? lanc : overflow).push(pair);" in idx and
-        "(uhd.length < 5 ? uhd : overflow).push(pair);" in idx,
+    chk("if (fourK.length < 10) fourK.push(pair);" in idx and
+        "others.slice(0, Math.max(5, HERO_PICK_MAX - fourK.length))" in idx,
         "buckets: ate 5 lancamentos + ate 5 4k (excedente nao volta pelo meio)")
-    chk("const take = ent[1].splice(0, 5);" in idx, "generos em lotes de 5 por pasta")
-    chk("while (out.length < HERO_MAX_SLIDES && added) {" in idx, "completa ate 30")
-    chk("for (const p of overflow) out.push(p);" in idx, "anti-falha: sobra completa 12-30 no fim")
-    chk("const sortedHomeMovies = () => heroCompose(lancamentosFirst(orderItems(M.map((m, i) => [m, i]), \"rated\")));"
-        in idx, "home entra por heroCompose")
+    chk("if (kind === \"blocked\") continue;" in idx, "nacionais/lançamentos bloqueados (R14)")
+    chk("if (!heroHasWallpaper(item)) continue;" in idx, "wallpaper valido obrigatorio (R14)")
+    chk("const HERO_PICK_MAX = 15;" in idx, "teto de 15 titulos (R14)")
+    chk("homeListCache = heroCompose(lancamentosFirst(orderItems(M.map((m, i) => [m, i]), \"rated\")));"
+        in idx, "home entra por heroCompose (memoizado na R14)")
 
     print("== anti-falha (nunca 1 titulo) ==")
     chk("heroCandidates = distinctWallpaperHero(dedupeHeroMovies(sortedHomeMovies()));" in idx,
@@ -47,14 +47,14 @@ def main():
     chk(".filter((pair) => heroHasWallpaper(pair[0]))" in idx and
         idx.count(".filter((pair) => heroHasWallpaper(pair[0]))") == 1,
         "filtro restrito so a faixa DEMO")
-    chk("const head = [], tail = [];" in idx and "return head.concat(tail);" in idx,
-        "distinctWallpaperHero ORDENA (head/tail), nunca derruba")
+    chk("if (known && !claimHeroWallpaper(known, backdropKey(item, \"movie\"))) continue;" in idx,
+        "sem repetir item/imagem (R14: repetida cai)")
     chk("|| appWallpaperSrc(key) : \"\";" in idx, "cadeia heroWallpaper com fallback do app")
     chk('showHeroImage($("#hero .hero-wallpaper", scr()), key, url || appWallpaperSrc(key));' in idx,
         "banner usa fallback do app quando a busca nao achou imagem")
     chk("      heroWallpaperFailed.add(key);\n    }" in idx and
-        idx.count("setTimeout(() => repaintHero(), 400)") == 1,
-        "falha sem loop de repaint (sobra 1x do claim R11)")
+        idx.count("setTimeout(() => repaintHero(), 400)") == 0,
+        "falha sem loop de repaint (R14: imagem-only)")
 
     print("== slide automatico 5s ==")
     chk("  }, 5e3);" in idx, "timer de 5s")

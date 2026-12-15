@@ -600,3 +600,30 @@ Link: https://www.dropbox.com/scl/fi/g63bggr0rzfnebimgg33o/VITRA-Player-3.0.4-co
 atualização direta por cima, sem desinstalar). Verificadores 3–13: 11/11.
 
 Link: https://www.dropbox.com/scl/fi/fh7q1wyscgsi9xx24o0p2/VITRA-Player-3.0.4-corrigido-v13.apk?rlkey=szm1awu9i8ntizonlng3oad7r&dl=1
+
+## Rodada 14 — Hero 4K/gêneros sem nacionais/lançamentos + boot blindado + EPG 3 dias + player
+
+- **Hero (mobile e TV):** nacionais e lançamentos **fora** da faixa; só títulos com
+  **wallpaper válido**; composição = **até 10 de pastas `4k` + 5 de outros gêneros**;
+  sem pasta 4k válida → **+10 de outros gêneros (total até 15)**; sem repetir
+  item/imagem (repetida sai e a próxima entra).
+- **Trava do app no mobile (até limpar cache) RESOLVIDA:** cache corrompido/incompleto
+  nunca mais derruba o boot (leitura blindada + gravação segura: pedaços antes do meta);
+  cache de capas com teto de tamanho; ranking do Hero memoizado (sem reordenar o
+  catálogo inteiro a cada repaint).
+- **EPG:** URL derivada do servidor Xtream (`xmltv.php?...&days=3` — sempre 3 dias),
+  cacheado em disco; **auto-atualização a cada 3 dias** (ou quando vazio), mesmo com a
+  playlist recente.
+- **TMDB (Filmes e Séries):** chegada de arte agora atualiza **somente a imagem** do
+  Hero/banner — nada de recarregar os componentes; a troca de slide continua mudando
+  título/sinopse normalmente.
+- **Séries:** foco do episódio agora marca **apenas a capa** (sem retângulo no nome).
+- **Player de séries:** "PRÓXIMO EPISÓDIO" alcançável com o controle (as demais opções
+  ficam exatamente como estão) + **retentativa automática**: se a mídia travar sem
+  progresso, o player retoma e, se persistir, recarrega o item atual sozinho.
+
+**Entrega:** `VITRA-Player-3.0.4-corrigido-v14.apk` (mesma chave — atualiza por cima).
+Verificadores 3–14: 12/12. Simulação do Hero: com 6 títulos 4K válidos → **6 de 4K +
+9 de outros gêneros = 15**; sem pasta 4K → **15 de outros gêneros**.
+
+Link: https://www.dropbox.com/scl/fi/wdpuap49rpc8n9y8m04xj/VITRA-Player-3.0.4-corrigido-v14.apk?rlkey=lf5v9qxyedvzep49ly7las632&dl=1

@@ -65,15 +65,15 @@ def main():
             ok = False
 
     # ---------------- R10-1: Hero 12 a 30, wallpapers visíveis ----------------
-    check("HERO_MAX_SLIDES = 30 (pool de 12 ate 30)",
+    check("HERO_PICK_MAX = 15 (pool do Hero; HERO_MIN/MAX preservados)",
           "const HERO_MIN_SLIDES = 12;" in index and "const HERO_MAX_SLIDES = 30;" in index
-          and "heroMovies().length >= HERO_MAX_SLIDES" in index
-          and "size >= HERO_MAX_SLIDES" in index)
+          and "heroMovies().length >= HERO_PICK_MAX" in index
+          and "const HERO_PICK_MAX = 15;" in index)
     check("dedupe por capa+titulo; wallpaper igual nao e duplicata (heroCoverList)",
           "function heroCoverList(item) {" in index
           and "const nk = heroTitleKey(item), imgs = heroCoverList(item);" in index
           and index.count("const nk = heroTitleKey(item), imgs = heroCoverList(item);") == 2
-          and "if (out.length >= HERO_MAX_SLIDES) break;" in index)
+          and "if (out.length >= HERO_PICK_MAX) break;" in index)
     check("wallpaper repetido ganha wallpaper proprio (heroWallpaperClaimedByOther)",
           "function heroWallpaperClaimedByOther(item) {" in index
           and "const repeated = heroWallpaperClaimedByOther(item);" in index

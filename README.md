@@ -38,3 +38,8 @@ Download (Dropbox, link direto):
 - Wallpapers/itens/fallback de demonstração aparecem APENAS no modo demonstração (mobile e TV).
 - Filme abre com `openMovie()` — espelho de `openSeries()`: info + backdrop/capa na mesma hora, `_infoLoaded`/geração/re-render idênticos.
 - APK: https://www.dropbox.com/scl/fi/fh7q1wyscgsi9xx24o0p2/VITRA-Player-3.0.4-corrigido-v13.apk?rlkey=szm1awu9i8ntizonlng3oad7r&dl=1
+
+### Rodada 14 (Hero 4K/gêneros + boot blindado + EPG 3 dias + player)
+- Hero: sem nacionais/lançamentos, só wallpaper válido, 10 de 4K + 5 de outros gêneros (+10 sem 4K → até 15).
+- Trava do mobile resolvida (cache blindado); EPG 3 dias com auto-atualização; TMDB troca só a imagem; episódio foca só a capa; próximo episódio alcançável + retentativa no player.
+- APK: https://www.dropbox.com/scl/fi/wdpuap49rpc8n9y8m04xj/VITRA-Player-3.0.4-corrigido-v14.apk?rlkey=lf5v9qxyedvzep49ly7las632&dl=1

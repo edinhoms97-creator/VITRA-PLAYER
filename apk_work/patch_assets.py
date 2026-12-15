@@ -36,6 +36,7 @@ from patch_round10 import patch_index_round10  # noqa: E402
 from patch_round11 import patch_index_round11  # noqa: E402
 from patch_round12 import patch_index_round12  # noqa: E402
 from patch_round13 import patch_index_round13  # noqa: E402
+from patch_round14 import patch_index_round14, patch_player_round14  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRACTED = os.path.join(ROOT, "apk_work", "extracted", "assets")
@@ -192,6 +193,8 @@ def patch_player(text, label):
 
     # (d5) rodada 7: selecao do foco segue o formato do botao (sem outline retangular)
     text, report = patch_player_round7(text, report)
+    text = patch_player_round14(text)
+    report.append("rodada 14 (player): proximo episodio alcancavel com o controle")
 
     # (e) sanidade: nenhum `inset:` como propriedade restante, box-shadow/env preservados
     leftover = re.findall(r"(?<=[;{\n])[ \t]*inset[ \t]*:", text)
@@ -364,6 +367,12 @@ def patch_index(text):
     # --- (3n) rodada 13: demo isolado (so modo demo) + TMDB filmes = series ---
     text = patch_index_round13(text)
     report.append("rodada 13: isolamento demo + openMovie igual openSeries")
+
+    # --- (3o) rodada 14: hero 10x4k+5 generos (sem nacionais/lancamentos),
+    #     boot blindado, EPG 3 dias auto, repaint so de imagem, foco do ep na
+    #     capa, proximo episodio alcancavel ---
+    text = patch_index_round14(text)
+    report.append("rodada 14: hero 4k/generos + boot blindado + EPG 3d + repaint imagem-only")
 
     # --- (4) verificacao de preservacao ---
     for token, desc in [

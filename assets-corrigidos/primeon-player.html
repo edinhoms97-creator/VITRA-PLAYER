@@ -735,6 +735,30 @@ html.tv-performance #channelPanel{-webkit-backdrop-filter:none!important;backdro
     const els = focusables();
     if (!els.length) return;
     const cur = document.activeElement;
+    /* Rodada 14 (6): PRÓXIMO EPISÓDIO alcancavel — ponte explicita entre as
+       barras inferior-esquerda e inferior-direita (sem alterar as demais
+       opcoes do player). */
+    const inL = cur && cur.closest && cur.closest("#bottomLeft");
+    const inR = cur && cur.closest && cur.closest("#bottomRight");
+    if (inL || inR) {
+      const rectOf = (el) => el.getBoundingClientRect();
+      const litems = els.filter((el) => el.closest("#bottomLeft"));
+      const ritems = els.filter((el) => el.closest("#bottomRight"));
+      if (dir === "right" && inL && litems.length && cur === litems.reduce((a, el) => (!a || rectOf(el).right > rectOf(a).right) ? el : a, null)) {
+        const target = ritems[0];
+        if (target) {
+          focusPlayer(target);
+          return;
+        }
+      }
+      if (dir === "left" && inR && ritems.length && cur === ritems.reduce((a, el) => (!a || rectOf(el).left < rectOf(a).left) ? el : a, null)) {
+        const target = litems[litems.length - 1];
+        if (target) {
+          focusPlayer(target);
+          return;
+        }
+      }
+    }
     let idx = els.indexOf(cur), best = -1, bestD = 1e9;
     const r = cur && cur.getBoundingClientRect ? cur.getBoundingClientRect() : null;
     const cx = r ? r.left + r.width / 2 : innerWidth / 2, cy = r ? r.top + r.height / 2 : innerHeight / 2;
@@ -861,6 +885,46 @@ html.tv-performance #channelPanel{-webkit-backdrop-filter:none!important;backdro
   const state = { ratio: "contain", speed: 1, epgOn: true, cur: 0, paint: () => {
   } };
   function load(mode, srcUrl) {
+    /* Rodada 14 (7): retentativa automatica do player — se a midia travar
+       sem progresso, tenta retomar e, se persistir, recarrega o item atual
+       e volta a funcionar. */
+    (function () {
+      if (window.__vitraWatchdog) return;
+      window.__vitraWatchdog = 1;
+      let lastPos = -1, lastAdvance = Date.now(), tries = 0;
+      setInterval(function () {
+        try {
+          if (document.hidden) return;
+          const v = document.getElementById("video");
+          if (!v) return;
+          const snap = (typeof playbackSnapshot !== "undefined" && playbackSnapshot) || null;
+          const pos = snap && Number.isFinite(snap.current) ? Number(snap.current) : (Number(v.currentTime) || 0);
+          const playing = snap ? snap.paused === false : (v.paused === false && !v.ended);
+          if (playing && pos !== lastPos) { lastPos = pos; lastAdvance = Date.now(); tries = 0; return; }
+          if (playing && Date.now() - lastAdvance > 12000) {
+            lastAdvance = Date.now();
+            tries++;
+            const keep = pos;
+            setTimeout(function () {
+              try {
+                if (tries >= 2 && typeof NATIVE !== "undefined" && NATIVE && typeof NATIVE.selectItem === "function" && typeof playbackData !== "undefined" && playbackData && typeof playbackData.index === "number") {
+                  if (window.VitraBootShow) window.VitraBootShow(true);
+                  NATIVE.selectItem(playbackData.index);
+                  setTimeout(function () { if (window.VitraBootShow) window.VitraBootShow(false); }, 1200);
+                } else {
+                  try { v.pause(); } catch (e) {}
+                  try { v.load(); } catch (e) {}
+                  const pr = v.play();
+                  if (pr && pr.catch) pr.catch(function () {});
+                  if (keep > 10) { try { v.currentTime = keep; } catch (e) {} }
+                }
+              } catch (e) {}
+            }, 350);
+            if (tries > 6) tries = 0;
+          }
+        } catch (e) {}
+      }, 4000);
+    })();
     MODE = mode;
     $("epgPanel").hidden = mode !== "live";
     closeChannelPanel();
