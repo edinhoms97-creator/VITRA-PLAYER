@@ -10,8 +10,9 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 
 | File | What it is |
 | --- | --- |
-| `VITRA-Player-3.0.4-corrigido-v3.apk` | **Current** release APK (v1 + v2 + v3 signature schemes), **same key as v2** |
-| `VITRA-Player-3.0.4-corrigido-v2.apk` | Previous release, kept intact in the repository and in Dropbox |
+| `VITRA-Player-3.0.4-corrigido-v4.apk` | **Current** release APK (v1 + v2 + v3 signature schemes), **same key as v3** |
+| `VITRA-Player-3.0.4-corrigido-v3.apk` | Previous release (rodada 3), kept intact |
+| `VITRA-Player-3.0.4-corrigido-v2.apk` | Rodada 2 release, kept intact in the repository and in Dropbox |
 | `VITRA-Player-3.0.4-corrigido.apk` | Rodada 1 release, kept intact |
 | `assets-corrigidos/index.html` | Standalone patched main app |
 | `assets-corrigidos/primeon-player.html` | Standalone patched native/browser player page |
@@ -20,14 +21,60 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 | `apk_work/patch_assets.py` | Rodada 1 patcher + EPG/loading CSS base (orchestrates all rounds) |
 | `apk_work/patch_round2.py` | Rodada 2 patcher (Hero, logos, coração, loading, EPG) |
 | `apk_work/patch_round3.py` | Rodada 3 patcher (11 critérios abaixo) |
+| `apk_work/patch_round4.py` | Rodada 4 patcher (5 pontos do usuário + logos, ver abaixo) |
 | `apk_work/build_apk.py` | ZIP rebuild + v1/v2/v3 signer + self-verifier |
 | `apk_work/verify_patch.py` | Rodada 1 acceptance checker |
 | `apk_work/verify_round2.py` | Rodada 2 acceptance checker + signature comparison |
 | `apk_work/verify_round3.py` | Rodada 3 acceptance checker + signature comparison |
+| `apk_work/verify_round4.py` | Rodada 4 acceptance checker + signature comparison |
 
 ## Download (Dropbox, link direto)
 
-`https://www.dropbox.com/scl/fi/ela2o50f7e5jjmr8fsdpe/VITRA-Player-3.0.4-corrigido-v3.apk?rlkey=8b6h9zxtmtyg9ubaz70szbdgf&dl=1`
+`https://www.dropbox.com/scl/fi/jrvvyh87yc82nbbr0ehxn/VITRA-Player-3.0.4-corrigido-v4.apk?rlkey=9ep3hhsj61j7fw6rmeudu9hmz&dl=1`
+
+SHA-256: `39654002ccb00a6dc8166fc41ab7b5d4521d58daa558e4cd224bc2a56d5b2807`
+(6,953,865 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores)
+
+## Rodada 4 — 5 pontos do usuário + logotipos dos canais
+
+1. **Mini player na TV reproduz agora.** A caixa do vídeo do guia usava
+   `aspect-ratio` sem fallback: em WebViews antigas de TV ela colapsa a 0×0 e o
+   surface nativo (Media3) ficava invisível. Correções: fallback de largura 16:9
+   dentro do `@supports not (aspect-ratio)`, `startMini()` valida/recalcula o
+   rect antes de enviar ao `VitraAndroid.playMini` (arredondado, com `try/catch`),
+   o `fit()` re-posiciona o mini a cada reencaixe do layout e o `<video>` HTML só
+   é usado quando a ponte nativa falta/lança erro.
+2. **Sem tela preta ao carregar/trocar canais.** Ficam só o círculo de loading:
+   `#vitra-boot` (app) e `#bootOverlay`, `html,body`, container e `#mediaWrap`
+   (player) agora são transparentes. A lógica R3 “preto só no 1º canal” é
+   preservada.
+3. **`EPG • PROGRAMAÇÃO` e barra inferior respirados.** Paineis de 340px
+   colados no rodape (`bottom:64px`), linhas/cabecalho/botoes menores
+   (`.epg-row`, `#epgHead`, `.btn` 8px 15px, `#bottomBar` 11px 18px) e um bloco
+   `@media(max-height:440px)` (celular paisagem / TV baixa) reduz o controle
+   central (52px), a janela das 2 guias (68px) e baixa os painéis (`bottom:54px`)
+   — folga real entre controle central, painel e barra. A janela base de 2 guias
+   (84px, R3) e o mobile continuam intactos.
+4. **`LISTA DE CANAIS` volta ao guia EPG.** O botão não abre mais painel
+   sobreposto no player: um interceptador na fase de captura leva o app de volta
+   à tela de guia (`vitra-player-close` com `goto:"epg"` no iframe; caixa postal
+   `localStorage.vitraNav` no player nativo, consumida em
+   `visibilitychange`/`focus`/`vitraNativeBack`).
+5. **Hero sem tela preta.** O fundo preto foi substituído por gradiente; enquanto
+   o wallpaper não carrega aparece a capa do filme (blur); o wallpaper só entra
+   quando carrega de verdade (`verifyLandscape` descarta falhas) e os próximos 5
+   itens são pré-carregados em segundo plano.
+6. **Logotipos dos canais nos cards.** `channelLogoList()` varre 17 campos
+   candidatos em 5 níveis do objeto (`stream_icon`, `tvg-logo`, `logo_url`…),
+   normaliza URLs (aspas, barras, `//`, `/path` relativo ao host, variantes
+   http↔https), `logoFor()` emite até 4 alternativas (`data-alts`) com retry
+   automático (`vitraLogoFail`, 2,2s) e o fallback de sigla só aparece em último
+   caso.
+
+Validação: `verify_patch` (R1), `verify_round2` (R2), `verify_round3` (R3) e
+`verify_round4` (R4) 100% OK; `apksigtool` v2/v3 verified; CMS PKCS#7 OK;
+`unzip -t` OK; JS dos 3 payloads validado com `acorn`; diff vs v3 = apenas os 2
+assets + os 3 arquivos de assinatura.
 
 Public, viewer, download enabled, no expiry. 6,950,636 bytes, SHA-256
 `b614feb31c7dfe86cfa20daec3e4ff25ab389bd061c09ed021a616db23ca06ce`,

@@ -8,7 +8,7 @@ import re
 import struct
 import zipfile
 
-FINAL = os.environ.get("VITRA_APK", "VITRA-Player-3.0.4-corrigido-v3.apk")
+FINAL = os.environ.get("VITRA_APK", "VITRA-Player-3.0.4-corrigido-v4.apk")
 PREV = os.environ.get("VITRA_PREV_APK", "VITRA-Player-3.0.4-corrigido-v2.apk")
 ORIG = "dropbox/VITRA-Player.apk"
 STANDALONE = "assets-corrigidos"
@@ -157,13 +157,14 @@ for nm, s in players:
 
 print("\n=== 5) LISTA DE CANAIS NO CANTO ESQUERDO ===")
 for nm, s in players:
-    chk("%s: painel a esquerda com proporcao do EPG" % nm,
-        "#channelPanel{position:absolute;left:24px;right:auto;bottom:68px;width:400px;" in s
-        and "max-height:28vh;z-index:2" in s
-        and "#epgPanel{position:absolute;right:24px;bottom:68px;width:400px;" in s)
-    chk("%s: botao LISTA DE CANAIS abre o painel" % nm,
-        "LISTA DE CANAIS" in s and 'p.hidden = !p.hidden' in s
-        and 'channelBtn.classList.toggle("active", !p.hidden)' in s)
+    chk("%s: painel a esquerda com proporcao do EPG (R4)" % nm,
+        "#channelPanel{position:absolute;left:20px;right:auto;bottom:64px;width:340px;" in s
+        and "max-height:none;z-index:2" in s
+        and "#epgPanel{position:absolute;right:20px;bottom:64px;width:340px;" in s)
+    chk("%s: botao LISTA DE CANAIS volta ao guia EPG (R4)" % nm,
+        "LISTA DE CANAIS" in s and "vitraBackToGuide" in s
+        and 'localStorage.setItem("vitraNav", "epg")' in s
+        and '"vitra-player-close", goto: "epg"' in s)
 
 print("\n=== 6) TROCA DE CANAL: SO LOADING; PRETO APENAS NO 1o ===")
 chk("index: overlay transparente de troca",

@@ -39,7 +39,7 @@ ORIG = os.path.join(ROOT, "dropbox", "VITRA-Player.apk")
 PATCHED_ASSETS = os.path.join(ROOT, "apk_work", "patched", "assets")
 # Nome do release atual (a build anterior continua intacta no repositorio).
 # Opcional: passe outro caminho/nome como primeiro argumento.
-DEFAULT_RELEASE = "VITRA-Player-3.0.4-corrigido-v3.apk"
+DEFAULT_RELEASE = "VITRA-Player-3.0.4-corrigido-v4.apk"
 FINAL_APK = os.path.join(ROOT, sys.argv[1] if len(sys.argv) > 1 else DEFAULT_RELEASE)
 SIGN_DIR = os.path.join(ROOT, "signing")
 

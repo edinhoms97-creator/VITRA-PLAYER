@@ -11,7 +11,7 @@
    ========================================================================== */
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%;background:#000;overflow:hidden;
+html,body{height:100%;background:transparent;overflow:hidden;
   font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#f5f5f5}
 :root{
   --glass:rgba(18,18,20,.55);
@@ -22,10 +22,10 @@ html,body{height:100%;background:#000;overflow:hidden;
   --ring:0 0 0 2px #fff,0 0 18px rgba(255,255,255,.35);
 }
 #app:focus{outline:none}
-#app{position:fixed;top:0;right:0;bottom:0;left:0;width:100vw;height:100vh;height:100dvh;max-width:100%;max-height:100%;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
+#app{position:fixed;top:0;right:0;bottom:0;left:0;width:100vw;height:100vh;height:100dvh;max-width:100%;max-height:100%;overflow:hidden;background:transparent;user-select:none;-webkit-user-select:none}
 
 /* ------------------------------- Mídia ---------------------------------- */
-#mediaWrap{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;background:#000}
+#mediaWrap{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;background:transparent}
 #mediaBox{position:relative;width:100%;height:100%;overflow:hidden}
 #video,#mediaFallback{width:100%;height:100%;display:block}
 #video{background:#000;object-fit:contain;object-position:center;margin:0 auto}
@@ -41,10 +41,10 @@ html,body{height:100%;background:#000;overflow:hidden;
 #ui{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;transition:opacity .35s ease}
 #ui.ui-hidden{opacity:0;pointer-events:none}
 
-.btn{display:inline-flex;align-items:center;gap:9px;padding:10px 18px;border-radius:999px;
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;
   border:1px solid var(--stroke);background:var(--glass);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  color:var(--txt);font-size:14px;font-weight:600;letter-spacing:.4px;cursor:pointer;outline:none;white-space:nowrap}
+  color:var(--txt);font-size:13px;font-weight:600;letter-spacing:.4px;cursor:pointer;outline:none;white-space:nowrap}
 .btn svg{display:none}
 .btn:focus{box-shadow:var(--ring)}
 .btn.active{box-shadow:0 0 0 1.5px #fff,0 0 14px rgba(255,255,255,.25)}
@@ -92,20 +92,20 @@ html,body{height:100%;background:#000;overflow:hidden;
 #ui.is-paused #btnPause .l-play{display:block}
 
 /* EPG (modo Canais) — cartão compacto, sem brilho/volume e compatível com WebViews antigas */
-#epgPanel{position:absolute;right:24px;bottom:68px;width:400px;max-width:calc(100% - 24px);max-height:28vh;z-index:2;display:flex;flex-direction:column;border-radius:14px;
+#epgPanel{position:absolute;right:20px;bottom:64px;width:340px;max-width:calc(100% - 40px);max-height:none;z-index:2;display:flex;flex-direction:column;border-radius:14px;
   background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border:1px solid var(--stroke);overflow:hidden}
 /* Play/pause central sempre acima do cartao do EPG (nunca coberto). */
 #centerZone{z-index:4}
 /* Telas estreitas (mobile): EPG mais baixo e mais baixo ainda em altura. */
-@media(max-width:620px){#epgPanel{bottom:52px;max-height:24vh}#epgRows{max-height:110px}}
-#epgHead{display:flex;flex:none;align-items:center;padding:8px 12px 6px;min-width:0}
+@media(max-width:620px){#epgPanel{bottom:56px;max-height:none}#epgRows{max-height:none}}
+#epgHead{display:flex;flex:none;align-items:center;padding:5px 12px 3px;min-width:0}
 #epgHead>*+*{margin-left:6px}
-.epg-title{font-weight:700;font-size:14px;white-space:nowrap}
+.epg-title{font-weight:700;font-size:13px;white-space:nowrap}
 .epg-hint{color:var(--txt-dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .epg-spacer{flex:1}
-#epgRows{flex:1 1 auto;min-height:0;max-height:150px;overflow-y:auto;padding:0 8px 8px;scrollbar-width:thin}
-.epg-row{padding:7px 10px;border-radius:10px;font-size:13px;color:var(--txt);cursor:pointer;outline:none}
+#epgRows{flex:1 1 auto;min-height:0;max-height:none;overflow:hidden;padding:0 8px 6px}
+.epg-row{padding:5px 10px;border-radius:9px;font-size:12px;color:var(--txt);cursor:pointer;outline:none}
 .epg-row b{font-weight:700}
 .epg-row:focus{background:rgba(255,255,255,.12);box-shadow:var(--ring)}
 .now-pct{height:3px;background:rgba(255,255,255,.25);border-radius:2px;margin-top:8px;overflow:hidden}
@@ -129,8 +129,8 @@ html,body{height:100%;background:#000;overflow:hidden;
 #previewTime{font-size:12px;color:var(--txt);margin-top:5px;font-variant-numeric:tabular-nums}
 
 /* Barra inferior */
-#bottomBar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;
-  padding:14px 20px;background:transparent}
+#bottomBar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;
+  padding:11px 18px;background:transparent}
 #bottomLeft{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #bottomRight{margin-left:auto;display:flex;align-items:center;gap:12px}
 
@@ -177,7 +177,7 @@ html.tv-safe #toast{bottom:calc(5% + 112px)}
 @media(max-width:620px){#header{padding:9px 12px;gap:7px}#header .btn{padding:7px 10px;font-size:11px}#brand{font-size:14px}#ctx,.meta{font-size:11px}#headRight{gap:5px}.live-quality{font-size:10px;padding:3px 6px}#bottomBar{padding:10px 12px}#bottomBar .btn{font-size:10px;padding:7px 10px;gap:5px}#bottomLeft,#bottomRight{gap:7px}.roundCtrl.big{width:64px;height:64px}}
 
 /* === Rodada 2: tela preta + circulo de loading ate o conteudo entrar === */
-#bootOverlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center}
+#bootOverlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9999;background:transparent;display:flex;align-items:center;justify-content:center}
 #bootOverlay[hidden]{display:none!important}
 .boot-spinner{width:56px;height:56px;border:4px solid rgba(255,255,255,.18);border-top-color:#FFFFFF;border-radius:50%;animation:boot-spin .9s linear infinite}
 @keyframes boot-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
@@ -195,7 +195,7 @@ html.tv-safe #toast{bottom:calc(5% + 112px)}
 .guide-row .now-pct{position:absolute;left:10px;right:10px;bottom:4px;margin-top:0;height:2px}
 .guide-row .now-fill{height:100%}
 /* (5) Lista de canais no canto esquerdo: mesma proporcao/alinhamento do EPG */
-#channelPanel{position:absolute;left:24px;right:auto;bottom:68px;width:400px;max-width:calc(100% - 24px);max-height:28vh;z-index:2;display:flex;flex-direction:column;border-radius:14px;background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--stroke);overflow:hidden}
+#channelPanel{position:absolute;left:20px;right:auto;bottom:64px;width:340px;max-width:calc(100% - 40px);max-height:none;z-index:2;display:flex;flex-direction:column;border-radius:14px;background:var(--glass-strong);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--stroke);overflow:hidden}
 #channelHead{display:flex;flex:none;align-items:center;padding:8px 12px 6px;min-width:0}
 #channelHead>*+*{margin-left:6px}
 @media(max-width:820px){#epgPanel,#channelPanel{width:44%;max-width:44%}}
@@ -1079,6 +1079,56 @@ html.tv-performance #channelPanel{-webkit-backdrop-filter:none!important;backdro
     } catch (err) {}
   }, 500);
   window.VitraBootHide = hide;
+})();
+</script>
+<style>
+/* Rodada 4 (3): painel do EPG compacto e bem separado do controle central e
+   da barra de opcoes em telas baixas (celular paisagem / TV). */
+@media(max-height:440px){
+  #epgPanel,#channelPanel{bottom:54px}
+  #epgHead{padding:2px 12px 2px}
+  .miniBtn{width:22px;height:22px}
+  #epgRows,#channelRows{height:68px;max-height:68px;min-height:68px}
+  .guide-row{height:32px}
+  .epg-row{padding:3px 9px;font-size:11.5px}
+  #centerZone .roundCtrl{width:44px;height:44px}
+  #centerZone .roundCtrl.big{width:52px;height:52px}
+  #centerZone .roundCtrl.big svg{width:24px;height:24px}
+  #bottomBar{padding:8px 16px}
+  .btn{padding:6px 13px;font-size:12px}
+}
+</style>
+<script>
+/* Rodada 4 (4): o botao LISTA DE CANAIS nao abre painel sobreposto no player —
+   ele volta para a tela de guia EPG do app, onde o canal e escolhido.
+   Intercepta o clique na fase de captura (vale para o player standalone e para
+   o primePage embutido, sem alterar o codigo minificado). */
+(function () {
+  "use strict";
+  function backToGuide() {
+    try {
+      if (window.localStorage) window.localStorage.setItem("vitraNav", "epg");
+    } catch (e) {}
+    try {
+      if (window.VitraPlayback && typeof window.VitraPlayback.close === "function") {
+        window.VitraPlayback.close();
+        return;
+      }
+    } catch (e) {}
+    try {
+      window.parent.postMessage({ type: "vitra-player-close", goto: "epg" }, "*");
+    } catch (e) {}
+  }
+  window.vitraBackToGuide = backToGuide;
+  document.addEventListener("click", function (e) {
+    if (!e.target || !e.target.closest) return;
+    var btn = e.target.closest("button");
+    if (!btn) return;
+    if ((btn.textContent || "").toUpperCase().indexOf("LISTA DE CANAIS") === -1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    backToGuide();
+  }, true);
 })();
 </script>
 </body>

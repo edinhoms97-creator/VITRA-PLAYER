@@ -8,7 +8,7 @@ import zipfile
 
 import os
 
-FINAL = os.environ.get("VITRA_APK", "VITRA-Player-3.0.4-corrigido-v3.apk")
+FINAL = os.environ.get("VITRA_APK", "VITRA-Player-3.0.4-corrigido-v4.apk")
 ORIG = "dropbox/VITRA-Player.apk"
 STANDALONE = "assets-corrigidos"
 
@@ -56,15 +56,15 @@ chk("buildCenter: live play direto, VOD capsula rew/play/ffw",
 print("\n=== 3) EPG compacto ===")
 for nm, s in [("primeon-player.html", pl), ("primePage embutido", emb)]:
     chk("%s: EPG • PROGRAMAÇÃO" % nm, "EPG • PROGRAMAÇÃO" in s)
-    chk("%s: painel 400px / 28vh, mais baixo" % nm,
-        "width:400px;max-width:calc(100% - 24px);max-height:28vh;z-index:2" in s
-        and "bottom:68px" in s)
-    chk("%s: linhas limitadas a 150px" % nm,
-        "#epgRows{flex:1 1 auto;min-height:0;max-height:150px" in s)
+    chk("%s: painel 340px colado no rodape (R4)" % nm,
+        "width:340px;max-width:calc(100% - 40px);max-height:none;z-index:2" in s
+        and "bottom:64px" in s)
+    chk("%s: linhas sem altura excedente (R4)" % nm,
+        "#epgRows{flex:1 1 auto;min-height:0;max-height:none" in s)
     chk("%s: play/pause acima do EPG" % nm,
         "#centerZone{z-index:4}" in s)
-    chk("%s: EPG ainda mais baixo no mobile" % nm,
-        "@media(max-width:620px){#epgPanel{bottom:52px;max-height:24vh}" in s)
+    chk("%s: mobile com EPG baixo e flexivel (R4)" % nm,
+        "@media(max-width:620px){#epgPanel{bottom:56px;max-height:none}" in s)
     chk("%s: sem clamp/min/max no painel" % nm,
         not re.search(r"#epgPanel\{[^}]*\b(?:clamp|min|max)\(", s))
 

@@ -8,7 +8,7 @@ import re
 import struct
 import zipfile
 
-FINAL = os.environ.get("VITRA_APK", "VITRA-Player-3.0.4-corrigido-v3.apk")
+FINAL = os.environ.get("VITRA_APK", "VITRA-Player-3.0.4-corrigido-v4.apk")
 # Build anterior, mantida no repositorio para comparar a assinatura.
 PREV = os.environ.get("VITRA_PREV_APK", "VITRA-Player-3.0.4-corrigido-v2.apk")
 
@@ -101,7 +101,7 @@ chk("heroWallpaper() so gera hero-local + landscape-img",
     and "landscape-img" in re.search(r"function heroWallpaper\(item, position\) \{(.*?)\n\}", idx, re.S).group(1))
 chk("Hero usa object-fit:cover (esticado limpo)",
     ".hero-wallpaper .landscape-img{display:block;width:100%;height:100%;object-fit:cover" in idx)
-chk("Hero com fundo preto", "#hero .hero-wallpaper{z-index:0;animation:none;background:#000}" in idx)
+chk("Hero nunca com fundo preto (gradiente R4)", "#hero .hero-wallpaper{z-index:0;animation:none;background:linear-gradient(125deg,#24272e,#31353d 55%,#202329)}" in idx)
 chk("hero-local escondido quando wallpaper carrega",
     "#hero .hero-wallpaper.landscape .hero-local{visibility:hidden}" in idx)
 chk("sem filtro de proporcao para exibir wallpaper",
@@ -120,8 +120,8 @@ print("\n=== 3) LOGOS DOS CANAIS (mesma logica em todas as telas) ===")
 chk("uma unica implementacao de logoFor()",
     idx.count("function logoFor(") == 1 and "logoFor = (c)" not in idx)
 chk("channelLogoURL() definido", "function channelLogoURL(info, session)" in idx)
-chk("logoFor() usa channelLogoURL + fallback",
-    'const url = channelLogoURL(c, app.session), fallback = logo(c.logo, c);' in idx
+chk("logoFor() usa a lista de logos + fallback",
+    'const urls = channelLogoList(c, app.session), fallback = logo(c.logo, c);' in idx
     and 'class="logo-fallback" hidden' in idx)
 chk("Xtream: logo resolvido de campos alternativos",
     'image: channelLogoURL(x, app.session), raw: x' in idx)
@@ -152,7 +152,7 @@ chk("index: overlay preto + circulo",
     and "@keyframes vitra-boot-spin" in idx)
 chk("index: show/hide + eventos de seguranca",
     all(t in idx for t in ["function showVitraBoot()", "function hideVitraBoot()",
-                           "visibilitychange", 'window.addEventListener("focus", hideVitraBoot)']))
+                           "visibilitychange", 'hideVitraBoot(); vitraConsumeNav(); });']))
 chk("index: overlay em playURL (mobile/TV, canais/filmes/series)",
     "  showVitraBoot();\n  playerReturnElement = cur();" in idx)
 chk("index: overlay escondido em iframe/nativo/externo",
@@ -191,12 +191,12 @@ chk("barra de pastas centralizada",
 chk("botao de pasta com largura dos botoes de canal",
     ".epg-folder{height:36px;width:100%;max-width:100%;box-sizing:border-box;text-align:center" in idx)
 for nm, s in [("primeon-player.html", pl), ("primePage embutido", emb)]:
-    chk("%s: EPG mais baixo (bottom:68px / 28vh)" % nm,
-        "bottom:68px;width:400px;max-width:calc(100% - 24px);max-height:28vh;z-index:2" in s)
+    chk("%s: EPG mais baixo (bottom:64px / 340px, R4)" % nm,
+        "bottom:64px;width:340px;max-width:calc(100% - 40px);max-height:none;z-index:2" in s)
     chk("%s: play/pause nunca coberto (z-index)" % nm,
         "#centerZone{z-index:4}" in s)
-    chk("%s: mobile com EPG ainda mais baixo" % nm,
-        "@media(max-width:620px){#epgPanel{bottom:52px;max-height:24vh}" in s)
+    chk("%s: mobile com EPG flexivel (R4)" % nm,
+        "@media(max-width:620px){#epgPanel{bottom:56px;max-height:none}" in s)
 
 print("\n=== RESULTADO ===")
 if fails:
