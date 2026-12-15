@@ -2356,7 +2356,9 @@ function pumpTMDBPreload() {
               writeBackdrop(task.key, item.tmdbBackdrop);
             }
           } else {
-            tmdbLookupFailed.add(task.key);
+            /* Rodada 9 (1): vazio por cancelamento nao trava o item nem a fila. */
+            if (!(art && art.retry)) tmdbLookupFailed.add(task.key);
+            tmdbPreloadQueued.delete(task.key);
           }
         } else if (item.tmdbBackdrop) {
           preloadImageURL(item.tmdbBackdrop);
@@ -2364,7 +2366,9 @@ function pumpTMDBPreload() {
           preloadImageURL(item.tmdbPoster);
         }
       } catch (e) {
-        /* sem rede — segue sem arte extra */
+        /* Rodada 9 (1): cancelo nao e falha de lookup - volta pra fila. */
+        tmdbPreloadQueued.delete(task.key);
+        if (!e || e.name !== "AbortError") tmdbLookupFailed.add(task.key);
       }
       tmdbPreloadActive--;
       if (tmdbPreloadQueue.length) pumpTMDBPreload();
@@ -3749,7 +3753,11 @@ async function tmdbArtwork(item, kind) {
         out.poster = tmdbImage(best.poster_path, "poster");
       }
     } catch (e) {
-      /* sem rede / sem match — mantem os fallbacks atuais */
+      /* Rodada 9 (1): cancelamento de navegacao/queda de rede nao envenena o
+         cache (nada de arte vazia gravada) - a proxima chamada tenta de novo. */
+      tmdbCache.delete(cacheKey);
+      out.retry = true;
+      return out;
     }
     tmdbCache.set(cacheKey, out);
     tmdbArtSave(cacheKey, out);
@@ -3760,8 +3768,20 @@ async function tmdbArtwork(item, kind) {
   return task;
 }
 
+/* Rodada 9 (1): wallpapers que ja vem no app (demo-hero-1..4.jpg) - fallback
+   seguro do banner quando TMDB/provedor nao traz paisagem valida. */
+function appWallpaperSrc(key) {
+  const s = String(key || "vitra");
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return heroLocalURL(Math.abs(h) % 4);
+}
+function landscapeOK(img) {
+  return !!img && img.naturalWidth > 0 && img.naturalHeight > 0 && img.naturalWidth / img.naturalHeight >= 1.4;
+}
+
 function backdropArtwork(item, kind, extra = "") {
-  const poster = safeURL(item.img || item.tmdbPoster || ""), key = backdropKey(item, kind), known = readBackdrop(key) || safeURL(item.backdrop || "") || (item.heroArtwork && item.heroArtwork[0]) || heroBackdropURLs(item)[0] || safeURL(item.tmdbBackdrop || "") || "";
+  const poster = safeURL(item.img || item.tmdbPoster || ""), key = backdropKey(item, kind), known = readBackdrop(key) || safeURL(item.backdrop || "") || (item.heroArtwork && item.heroArtwork[0]) || heroBackdropURLs(item)[0] || safeURL(item.tmdbBackdrop || "") || appWallpaperSrc(key);
   return '<div class="backdrop-art '.concat(extra, '" data-backdrop-key="').concat(esc(key), '">').concat(poster ? '<img class="poster-blur" referrerpolicy="no-referrer" src="'.concat(esc(poster), '" alt=""><img class="poster-main" referrerpolicy="no-referrer" src="').concat(esc(poster), '" alt="">') : artBox(item), '<img class="landscape-img" referrerpolicy="no-referrer" ').concat(known ? 'src="'.concat(esc(known), '"') : "", ' alt=""></div>');
 }
 function heroWallpaper(item, position) {
@@ -3811,7 +3831,12 @@ function showHeroImage(box, key, url) {
   const img = box.querySelector(".landscape-img");
   const visible = () => {
     if (img.getAttribute("src") !== url) return;
-    box.classList.toggle("landscape", img.naturalHeight > 0);
+    /* Rodada 9 (2): retrato nao e wallpaper - o item sai do Hero (regra estrita). */
+    if (!landscapeOK(img)) {
+      img.onerror();
+      return;
+    }
+    box.classList.add("landscape");
   };
   img.onload = visible;
   img.onerror = () => {
@@ -3853,6 +3878,14 @@ function fetchHeroWallpaper(item) {
     }
     if (app.session !== session) return "";
     if (url) {
+      /* Rodada 9 (2): imagem repetida entre itens nao entra no Hero - o item
+         sai e o proximo com wallpaper distinto assume o slide. */
+      if (!claimHeroWallpaper(url, key)) {
+        heroWallpaperFailed.add(key);
+        heroCandidates = null;
+        if (state.screen === "home") setTimeout(() => repaintHero(), 400);
+        return "";
+      }
       if (heroImages.size >= 24) heroImages.delete(heroImages.keys().next().value);
       heroImages.set(key, { url });
       writeBackdrop(key, url);
@@ -3919,10 +3952,36 @@ function dedupeHeroMovies(list) {
   }
   return out;
 }
+/* Rodada 9 (2): itens do Hero nunca com a mesma imagem. */
+const heroWallpaperOwners = new Map();
+function claimHeroWallpaper(url, key) {
+  const norm = String(url || "").trim();
+  if (!norm) return true;
+  const owner = heroWallpaperOwners.get(norm);
+  if (owner && owner !== key) return false;
+  heroWallpaperOwners.set(norm, key);
+  return true;
+}
+function heroKnownWallpaper(item) {
+  const key = backdropKey(item, "movie"), img = heroImages.get(key);
+  return String((img && img.url) || readBackdrop(key) || (item && item.tmdbBackdrop) || (item && item.backdrop) || (item && item.heroArtwork && item.heroArtwork[0]) || "");
+}
+function distinctWallpaperHero(list) {
+  heroWallpaperOwners.clear();
+  const out = [];
+  for (const pair of list) {
+    const item = pair && pair[0];
+    if (!item) continue;
+    const known = heroKnownWallpaper(item);
+    if (known && !claimHeroWallpaper(known, backdropKey(item, "movie"))) continue;
+    out.push(pair);
+  }
+  return out;
+}
 function heroMovies() {
   if (app.mode === "demo") return M.slice(0, 4).map((item, i) => [item, i]).filter((pair) => heroHasWallpaper(pair[0]));
   if (!heroCandidates || heroCandidates.length && heroCandidates[0][0] !== M[heroCandidates[0][1]] || !heroCandidates.length && M.length) {
-    heroCandidates = dedupeHeroMovies(sortedHomeMovies()).filter((pair) => heroHasWallpaper(pair[0]));
+    heroCandidates = distinctWallpaperHero(dedupeHeroMovies(sortedHomeMovies()).filter((pair) => heroHasWallpaper(pair[0])));
   }
   return heroCandidates;
 }
@@ -4025,13 +4084,20 @@ function applyBackdrop(key, url) {
   $$("[data-backdrop-key]").filter((el) => el.dataset.backdropKey === key).forEach((el) => {
     const image = el.querySelector(".landscape-img");
     if (!image) return;
-    if (image.getAttribute("src") === url) return;
-    image.onload = () => {
-      el.classList.toggle("landscape", image.naturalHeight > 0);
+    /* Rodada 9 (1): banner nunca vazio nem com poster estourado - imagem que
+       falha ou nao e paisagem vira wallpaper do app (demo-hero-1..4.jpg). */
+    const settle = () => {
+      if (landscapeOK(image)) {
+        el.classList.add("landscape");
+        return;
+      }
+      el.classList.remove("landscape");
+      if ((image.getAttribute("src") || "").indexOf("demo-hero-") < 0) image.src = appWallpaperSrc(key);
     };
-    image.onerror = () => el.classList.remove("landscape");
-    image.src = url;
-    if (image.complete && image.naturalWidth) image.onload();
+    image.onload = settle;
+    image.onerror = settle;
+    if (image.getAttribute("src") !== url) image.src = url;
+    if (image.complete) settle();
   });
 }
 const verifiedHeroBackdrops = new Set();

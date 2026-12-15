@@ -176,8 +176,7 @@ chk("funcao de teste de wallpaper (heroHasWallpaper)",
     and "heroWallpaperFailed.has(key)" in idx
     and "heroBackdropURLs(item).length" in idx)
 chk("lista do Hero filtrada por wallpaper",
-    "heroCandidates = dedupeHeroMovies(sortedHomeMovies())\n.filter((pair) => heroHasWallpaper(pair[0]));" in idx
-    or "heroCandidates = dedupeHeroMovies(sortedHomeMovies()).filter((pair) => heroHasWallpaper(pair[0]));" in idx)
+    "dedupeHeroMovies(sortedHomeMovies()).filter((pair) => heroHasWallpaper(pair[0]))" in idx)
 chk("falha de wallpaper remove o filme do Hero em definitivo",
     "heroWallpaperFailed.add(key);" in idx
     and "heroCandidates = null;" in idx
@@ -191,7 +190,7 @@ pres = [
     ("offline</b>", "offline"),
     ("DEMO_HERO_IMAGES", "Hero wallpapers"),
     ("function dedupeHeroMovies(list)", "dedupe do Hero"),
-    ("heroCandidates = dedupeHeroMovies(sortedHomeMovies())", "pipeline do Hero"),
+    ("dedupeHeroMovies(sortedHomeMovies())", "pipeline do Hero"),
     ("vitraNativeBackBoot", "back nativo (R1/R2)"),
     ("vitraOpenGuide", "abrir guia EPG (R4)"),
     ("vitraConsumeNav", "caixa postal de navegacao (R4)"),

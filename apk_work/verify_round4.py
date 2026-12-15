@@ -269,7 +269,7 @@ pres = [
     ("heroBackdropURLs", "Hero wallpapers (backdrops)"),
     ('storage.get("accounts"', "persistencia de login"),
     ("function dedupeHeroMovies(list)", "dedupe do Hero"),
-    ("heroCandidates = dedupeHeroMovies(sortedHomeMovies())", "pipeline do Hero"),
+    ("dedupeHeroMovies(sortedHomeMovies())", "pipeline do Hero"),
     ("const DEMO_MOVIE_OBJECTS = new Set(demoM);", "filtro de demos"),
     ("function showVitraBoot()", "boot show"),
     ("function hideVitraBoot()", "boot hide"),

@@ -31,6 +31,7 @@ from patch_round5 import patch_index_round5, patch_player_round5  # noqa: E402
 from patch_round6 import patch_index_round6  # noqa: E402  # noqa: E402
 from patch_round7 import patch_index_round7, patch_player_round7  # noqa: E402
 from patch_round8 import patch_index_round8  # noqa: E402
+from patch_round9 import patch_index_round9  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRACTED = os.path.join(ROOT, "apk_work", "extracted", "assets")
@@ -335,6 +336,11 @@ def patch_index(text):
     # --- (3h) rodada 8: TMDB completo (auth/config/preload), Hero 12 sem
     #     imagem repetida, nomes sem entidades HTML ---
     text, report = patch_index_round8(text, report)
+
+    # --- (3i) rodada 9: cache TMDB sem veneno de aborto, banner com wallpaper
+    #     do app como fallback, Hero sem imagem repetida (claim por URL resolvida) ---
+    text = patch_index_round9(text)
+    report.append("rodada 9: tmdb retry/abort-safe + banner fallback + hero claim")
 
     # --- (4) verificacao de preservacao ---
     for token, desc in [

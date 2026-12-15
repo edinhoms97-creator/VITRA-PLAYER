@@ -17,11 +17,12 @@ TV and mobile layouts, via the in-app mobile/TV settings).
 - **`apk_work/`** — patch/build/verify scripts and intermediate files
 - **`signing/`** — the release key used to sign this and future builds
 
-See `PATCH-NOTES.md` for the rodada 8 release (3 ajustes): TMDB completo
-(auth api_key/Bearer, /configuration, cache persistente e pré-carregamento —
-capa e wallpaper prontos ao abrir o item), Hero da home com mínimo 12 filmes
-diferentes sem repetir capa/wallpaper, e nomes sem entidades HTML (EPG,
-pastas e categorias — "Filmes &amp; Series" volta a ser "Filmes & Series").
+See `PATCH-NOTES.md` for the rodada 9 release (2 ajustes): capas/wallpapers
+com fallback seguro (o cancelamento de navegação não envenena mais o cache do
+TMDB; o banner de detalhes usa os wallpapers do app como fallback — nunca
+espaço vazio nem pôster estourado) e Hero da home sem imagem repetida entre
+itens (claim por imagem resolvida, mínimo 12 filmes, sem tela preta) — mobile
+e TV. Tudo das rodadas 1–8 preservado.
 
 Download (Dropbox, link direto):
-`https://www.dropbox.com/scl/fi/6iesykz16b7lr3r93i24f/VITRA-Player-3.0.4-corrigido-v8.apk?rlkey=2pjmg6xzvqs68hn8yk7o9zlrc&dl=1`
+`https://www.dropbox.com/scl/fi/q37jhp8e3walau6cstggi/VITRA-Player-3.0.4-corrigido-v9.apk?rlkey=b6npvz5t82y3dd1ez0j1j4sne&dl=1`

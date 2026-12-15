@@ -42,10 +42,53 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 
 ## Download (Dropbox, link direto)
 
-`https://www.dropbox.com/scl/fi/6iesykz16b7lr3r93i24f/VITRA-Player-3.0.4-corrigido-v8.apk?rlkey=2pjmg6xzvqs68hn8yk7o9zlrc&dl=1`
+`https://www.dropbox.com/scl/fi/q37jhp8e3walau6cstggi/VITRA-Player-3.0.4-corrigido-v9.apk?rlkey=b6npvz5t82y3dd1ez0j1j4sne&dl=1`
 
-SHA-256: `d71035b831f710c99bf18828c6fe399e0f05986cba6b26d56fa2796b38ef4287`
-(6,961,802 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores)
+SHA-256: `574e3bfa08de17c4180c03808fa8399ef09e56b351fa94aeaf8a868cb0dea860`
+(6,962,647 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores —
+update por cima, sem desinstalar)
+
+v8 (rodada anterior): `https://www.dropbox.com/scl/fi/6iesykz16b7lr3r93i24f/VITRA-Player-3.0.4-corrigido-v8.apk?rlkey=2pjmg6xzvqs68hn8yk7o9zlrc&dl=1`
+
+## Rodada 9 — capas/wallpapers com fallback seguro + Hero sem imagem repetida
+
+Dois ajustes (tudo das rodadas 1–8 preservado; mobile e TV):
+
+### 1) Capas/wallpapers com fallback seguro (mobile + TV)
+
+- **Causa raiz das capas mortas encontrada**: a cada navegação o app cancela
+  todas as buscas pendentes (`cancelPendingRequests` → erro `AbortError`) e o
+  cache do TMDB gravava o resultado **vazio** como se fosse "sem arte" — a
+  capa/wallpaper ficava morta por 3 dias (e pela sessão inteira). Agora um
+  cancelamento/queda de rede **não envenena o cache**: nada é gravado, a fila
+  de pré-carregamento volta a aceitar o item e a próxima chamada tenta de novo.
+- **Banner de detalhes (filmes e séries) nunca fica vazio nem estoura o
+  pôster**: a cadeia de imagem do banner termina nos **wallpapers que já vêm
+  no app** (`demo-hero-1.jpg` … `demo-hero-4.jpg`); imagem que falha ao
+  carregar ou não é de verdade (retrato/proporção errada) é substituída pelo
+  wallpaper do app na hora.
+- O banner só assume a imagem quando ela é **paisagem de verdade** (proporção
+  ≥ 1,4) — retratos não entram mais esticados; a busca em segundo plano
+  (TMDB + get_vod_info + TVMaze/iTunes) continua correndo e substitui o
+  wallpaper quando a arte real chega.
+
+### 2) Hero da home sem imagem repetida, mínimo 12 itens (mobile + TV)
+
+- **Nunca a mesma imagem em itens diferentes**: além do dedupe por URL de
+  catálogo (rodada 8), agora há um "claim" por imagem RESOLVIDA — se a imagem
+  de um item já foi usada por outro, esse item sai do Hero e o próximo item
+  com imagem distinta entra no lugar (vale para imagens resolvidas em
+  segundo plano também).
+- Com o cache do TMDB sem o envenenamento, o pré-carregamento volta a
+  completar o Hero até o **mínimo de 12 filmes diferentes** (sem travar em
+  2 itens).
+- **Sem tela preta**: o Hero mantém o fundo animado e a capa desfocada enquanto
+  o wallpaper real carrega; wallpaper retrato/inválido derruba o item (regra
+  estrita: Hero só com wallpaper real).
+
+Validação: 7 verificadores (R3–R9) todos OK + acorn ES2020 em todos os
+scripts + apksigtool v2/v3 verified + CMS PKCS7 com o certificado do app +
+certificado idêntico ao v8 (mesma chave de assinatura) + `unzip -t` sem erros.
 
 ## Rodada 8 — TMDB completo + preload, Hero 12 sem imagem repetida, nomes sem entidades HTML
 
