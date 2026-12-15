@@ -10,7 +10,8 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 
 | File | What it is |
 | --- | --- |
-| `VITRA-Player-3.0.4-corrigido-v7.apk` | **Current** release APK (v1 + v2 + v3 signature schemes), **same key as v6** |
+| `VITRA-Player-3.0.4-corrigido-v8.apk` | **Current** release APK (v1 + v2 + v3 signature schemes), **same key as v7** |
+| `VITRA-Player-3.0.4-corrigido-v7.apk` | Rodada 7 release, kept intact |
 | `VITRA-Player-3.0.4-corrigido-v6.apk` | Rodada 6 release, kept intact |
 | `VITRA-Player-3.0.4-corrigido-v5.apk` | Rodada 5 release, kept intact |
 | `VITRA-Player-3.0.4-corrigido-v4.apk` | Rodada 4 release, kept intact |
@@ -28,6 +29,7 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 | `apk_work/patch_round5.py` | Rodada 5 patcher (5 ajustes finos, ver abaixo) |
 | `apk_work/patch_round6.py` | Rodada 6 patcher (wallpaper no banner dos detalhes) |
 | `apk_work/patch_round7.py` | Rodada 7 patcher (TMDB nos heroes, logos por familia, EPG livre, excluir lista, foco do player) |
+| `apk_work/patch_round8.py` | Rodada 8 patcher (TMDB completo com preload, Hero 12 sem imagem repetida, nomes sem entidades HTML) |
 | `apk_work/build_apk.py` | ZIP rebuild + v1/v2/v3 signer + self-verifier |
 | `apk_work/verify_patch.py` | Rodada 1 acceptance checker |
 | `apk_work/verify_round2.py` | Rodada 2 acceptance checker + signature comparison |
@@ -36,14 +38,46 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 | `apk_work/verify_round5.py` | Rodada 5 acceptance checker + signature comparison |
 | `apk_work/verify_round6.py` | Rodada 6 acceptance checker + signature comparison |
 | `apk_work/verify_round7.py` | Rodada 7 acceptance checker + signature comparison |
+| `apk_work/verify_round8.py` | Rodada 8 acceptance checker + signature comparison |
 
 ## Download (Dropbox, link direto)
 
-`https://www.dropbox.com/scl/fi/1bzx91b3ze8vgmdcgf4pu/VITRA-Player-3.0.4-corrigido-v7.apk?rlkey=xbo9hhglu9pw9bjl8yiy7lq79&dl=1`
-(6,958,873 bytes; 307 entradas; v1 + v2 + v3)
+`https://www.dropbox.com/scl/fi/6iesykz16b7lr3r93i24f/VITRA-Player-3.0.4-corrigido-v8.apk?rlkey=2pjmg6xzvqs68hn8yk7o9zlrc&dl=1`
 
-SHA-256: `1fa7aeb81160752030376010a15a8993bb8664e945353757ee102e44816be54b`
-(6,958,873 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores)
+SHA-256: `d71035b831f710c99bf18828c6fe399e0f05986cba6b26d56fa2796b38ef4287`
+(6,961,802 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores)
+
+## Rodada 8 — TMDB completo + preload, Hero 12 sem imagem repetida, nomes sem entidades HTML
+
+Três ajustes pedidos (tudo das rodadas anteriores preservado):
+
+- **(1) TMDB correto + pré-carregamento** — autenticação conforme o formato
+  da chave (`api_key` na query v3 **e** `Authorization: Bearer <token>` como
+  fallback/chave JWT); URLs de imagem montadas pelo `/configuration` do TMDB
+  (`secure_base_url` + tamanhos, com fallback no padrão
+  `https://image.tmdb.org/t/p/<size><file_path>`), usando `backdrop_path`
+  (wallpaper 16:9) e `poster_path` (capa). Cache persistente (`tmdbArt`, 30d
+  com arte / 3d sem) e **pré-carregamento durante a montagem das listas e
+  telas** (fila prioritária Hero > telas visíveis > catálogo, probe de imagem
+  no navegador + `writeBackdrop`): ao abrir um filme, série ou item, a capa e
+  o wallpaper já estão carregados e prontos.
+- **(2) Hero da home: mínimo 12 filmes diferentes** — com wallpapers
+  funcionais (candidatas verificadas; falha remove e puxa outro filme) e
+  **sem nunca repetir capa nem wallpaper** entre os itens: dedupe por título/
+  variante (`heroTitleKey`) e por imagem (`heroImageList` — capa OU backdrop
+  repetido = descartado), com varredura ampliada (90 tentativas) para sempre
+  completar a grade quando o catálogo tem filmes suficientes.
+- **(3) Nomes sem entidades HTML** — `deent()` decodifica `&amp;`, `&quot;`,
+  `&#039;` etc. (em até 2 passadas) na fonte: canais, categorias/pastas,
+  filmes, séries, M3U e títulos/descrições do EPG (`dec`); o folder do EPG
+  deixou de escapar 2x. "Filmes &amp; Series" aparece como
+  **"Filmes & Series"** no guia EPG, pastas e demais telas — nomes exatamente
+  iguais aos originais.
+
+Validação: `verify_patch` … `verify_round8` (8/8 OK, com testes funcionais do
+`deent` no node); `apksigtool` v2/v3 verified; CMS PKCS#7 OK; `unzip -t` OK;
+JS validado com `acorn`; diff vs v7 = `assets/index.html` + 3 assinaturas (o
+player não mudou).
 
 ## Rodada 7 — TMDB nos heroes, logos por familia, EPG livre, excluir lista, foco do player
 

@@ -1082,6 +1082,7 @@ function render(n) {
   $("#s-" + n).innerHTML = SCREENS[n]();
   ensureFocusKeys($("#s-" + n), n);
   ensureFocusKeys($("#topbar"), "topbar");
+  queueVisibleTMDBArt(n);
 }
 function go(name, o = {}) {
   const prev = state.screen;
@@ -1776,6 +1777,21 @@ const storage = { get(k, f) {
   }
 } };
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+/* Rodada 8 (3): normaliza entidades HTML em nomes ("Filmes &amp; Series" ->
+   "Filmes & Series") para exibicao correta em EPG, pastas, categorias e
+   demais telas. Seguro: decodifica para texto e esc() protege na insercao. */
+const deentArea = document.createElement("textarea");
+function deent(v) {
+  let s = String(v == null ? "" : v);
+  for (let pass = 0; pass < 2 && /&(?:#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);/.test(s); pass++) {
+    deentArea.innerHTML = s;
+    const next = deentArea.value;
+    if (next === s) break;
+    s = next;
+  }
+  return s;
+}
+
 const safeURL = (v) => {
   if (typeof v !== "string" || !v.trim()) return "";
   try {
@@ -2129,7 +2145,7 @@ function asArray(v) {
 }
 function realCategoryName(cats, id) {
   const c = cats.find((c2) => String(c2.category_id) === String(id));
-  return esc((c == null ? void 0 : c.category_name) || "Outros");
+  return esc(deent((c == null ? void 0 : c.category_name) || "Outros"));
 }
 function catalogRows(payload, key) {
   if (Array.isArray(payload)) return payload.filter((row) => row && typeof row === "object" && row[key] != null && String(row[key]).trim());
@@ -2141,9 +2157,9 @@ function installXtream(live, lc, vod, vc, series, sc) {
   const catMap = (items) => new Map((catalogRows(items, "category_id") || []).map((c) => [String(c.category_id), esc(c.category_name || "Outros")]));
   const lm = catMap(lc), vm = catMap(vc), sm = catMap(sc);
   const cat = (m, id) => m.get(String(id)) || "Outros";
-  if (live !== null) replaceArray(CH, (catalogRows(live, "stream_id") || []).map((x, i) => ({ id: "x" + String(x.stream_id).replace(/[^\w-]/g, ""), streamId: x.stream_id, n: Number(x.num) || i + 1, name: esc(x.name), logo: "gen", image: safeURL(x.stream_icon) || channelLogoURL(x, app.session), raw: x /* Rodada 5 (2): resolucao do Stick TV primeiro */, cat: cat(lm, x.category_id), prog: "Programação indisponível", p: 0, epgId: x.epg_channel_id || "", url: app.session.host + "/live/" + encodeURIComponent(app.session.user) + "/" + encodeURIComponent(app.session.pass) + "/" + encodeURIComponent(x.stream_id) + ".m3u8" })));
-  if (vod !== null) replaceArray(M, (catalogRows(vod, "stream_id") || []).map((x) => mv(esc(x.name || x.title || "Filme"), esc(x.year || "—"), providerRating(x), cat(vm, x.category_id), "figure", 0, { img: coverCandidate(x, ["stream_icon"]), backdrop: backdropCandidate(x), heroArtwork: heroBackdropURLs(x), streamId: x.stream_id, extension: String(x.container_extension || "mp4").replace(/[^a-z0-9]/gi, ""), syn: "Informações disponíveis no servidor.", age: "—", dur: "—", new: false, addedAt: providerDate(x) })));
-  if (series !== null) replaceArray(S, (catalogRows(series, "series_id") || []).map((x) => sr(esc(x.name || x.title || "Série"), "Série", 1, "figure", 0, [cat(sm, x.category_id)], false, { img: coverCandidate(x, ["cover"]), seriesId: x.series_id, r: providerRating(x), y: esc(x.year || "—"), addedAt: providerDate(x) })));
+  if (live !== null) replaceArray(CH, (catalogRows(live, "stream_id") || []).map((x, i) => ({ id: "x" + String(x.stream_id).replace(/[^\w-]/g, ""), streamId: x.stream_id, n: Number(x.num) || i + 1, name: esc(deent(x.name)), logo: "gen", image: safeURL(x.stream_icon) || channelLogoURL(x, app.session), raw: x /* Rodada 5 (2): resolucao do Stick TV primeiro */, cat: cat(lm, x.category_id), prog: "Programação indisponível", p: 0, epgId: x.epg_channel_id || "", url: app.session.host + "/live/" + encodeURIComponent(app.session.user) + "/" + encodeURIComponent(app.session.pass) + "/" + encodeURIComponent(x.stream_id) + ".m3u8" })));
+  if (vod !== null) replaceArray(M, (catalogRows(vod, "stream_id") || []).map((x) => mv(esc(deent(x.name || x.title || "Filme")), esc(deent(x.year || "—")), providerRating(x), cat(vm, x.category_id), "figure", 0, { img: coverCandidate(x, ["stream_icon"]), backdrop: backdropCandidate(x), heroArtwork: heroBackdropURLs(x), streamId: x.stream_id, extension: String(x.container_extension || "mp4").replace(/[^a-z0-9]/gi, ""), syn: "Informações disponíveis no servidor.", age: "—", dur: "—", new: false, addedAt: providerDate(x) })));
+  if (series !== null) replaceArray(S, (catalogRows(series, "series_id") || []).map((x) => sr(esc(deent(x.name || x.title || "Série")), "Série", 1, "figure", 0, [cat(sm, x.category_id)], false, { img: coverCandidate(x, ["cover"]), seriesId: x.series_id, r: providerRating(x), y: esc(x.year || "—"), addedAt: providerDate(x) })));
   replaceArray(CATS, ["Todos", ...new Set(CH.map((c) => c.cat))]);
   replaceArray(MPILLS, ["TODOS", ...new Set(M.map((c) => c.g.toUpperCase()))]);
   replaceArray(SPILLS, ["Todas", ...new Set(flatMapList(S, (c) => c.cat))]);
@@ -2171,6 +2187,7 @@ async function loadXtream() {
   const catalog = (rows) => rows === null && !sameAccount ? [] : rows;
   installXtream(catalog(live), lc, catalog(vod), vc, catalog(series), sc);
   savePlaylistCache("xtream");
+  preloadTMDBArt();
   loadedCatalogSession = session;
   app.xml = {};
   storage.set("playlistRefreshAt", Date.now());
@@ -2238,7 +2255,7 @@ function parseM3U(text) {
       const url = safeURL(line.trim());
       if (url) {
         let i = channels.length;
-        channels.push({ id: "m" + stableHash(url), n: i + 1, name: esc(info.name), cat: esc(info.cat), image: safeURL(info.image) || channelLogoURL(info, null), raw: info /* Rodada 5 (2): resolucao do Stick TV primeiro */, epgId: info.epgId, logo: "gen", prog: "Programação indisponível", p: 0, url });
+        channels.push({ id: "m" + stableHash(url), n: i + 1, name: esc(deent(info.name)), cat: esc(deent(info.cat)), image: safeURL(info.image) || channelLogoURL(info, null), raw: info /* Rodada 5 (2): resolucao do Stick TV primeiro */, epgId: info.epgId, logo: "gen", prog: "Programação indisponível", p: 0, url });
       }
       info = null;
     }
@@ -2261,6 +2278,7 @@ function installM3U(text, source) {
   app.session = null;
   app.source = source;
   savePlaylistCache("m3u");
+  preloadTMDBArt();
   toast("".concat(channels.length, " canais carregados"));
 }
 async function loadXML(text) {
@@ -2287,6 +2305,104 @@ async function loadXML(text) {
   updatePrograms();
   savePlaylistCache();
 }
+/* Rodada 8 (1): pre-carregamento de capas/wallpapers durante a montagem das
+   listas e telas — a arte fica pronta (cache de imagem do navegador +
+   writeBackdrop) ANTES de o usuario abrir o filme/serie. Fila prioritaria:
+   Hero > telas visiveis > catalogo; consultas TMDB com orcamento por sessao. */
+const tmdbPreloadQueue = [];
+const tmdbPreloadQueued = new Set();
+const tmdbLookupFailed = new Set();
+let tmdbPreloadActive = 0, tmdbLookupsDone = 0;
+const TMDB_LOOKUP_BUDGET = 240;
+function queueTMDBArt(item, kind, front) {
+  if (!item || app.mode === "demo") return;
+  const key = backdropKey(item, kind);
+  if (tmdbPreloadQueued.has(key)) return;
+  tmdbPreloadQueued.add(key);
+  const entry = { item, kind, key };
+  if (front) tmdbPreloadQueue.unshift(entry);
+  else tmdbPreloadQueue.push(entry);
+}
+function preloadImageURL(url) {
+  if (!url) return;
+  const probe = new Image();
+  probe.referrerPolicy = "no-referrer";
+  probe.src = url;
+}
+function pumpTMDBPreload() {
+  while (tmdbPreloadActive < 4 && tmdbPreloadQueue.length) {
+    const task = tmdbPreloadQueue.shift();
+    tmdbPreloadActive++;
+    (async () => {
+      try {
+        const item = task.item, kind = task.kind;
+        preloadImageURL(safeURL(String(item.img || item.cover || "")));
+        const cands = heroBackdropURLs(item);
+        if (cands.length) preloadImageURL(cands[0]);
+        const cached = readBackdrop(task.key);
+        if (cached) preloadImageURL(cached);
+        const needs = !cached && !item.tmdbBackdrop && !item.backdrop && !cands.length;
+        if (needs && tmdbLookupsDone < TMDB_LOOKUP_BUDGET && !tmdbLookupFailed.has(task.key)) {
+          tmdbLookupsDone++;
+          const art = await tmdbArtwork(item, kind);
+          if (art && (art.backdrop || art.poster)) {
+            if (art.poster) {
+              item.tmdbPoster = item.tmdbPoster || art.poster;
+              preloadImageURL(item.tmdbPoster);
+            }
+            if (art.backdrop) {
+              item.tmdbBackdrop = item.tmdbBackdrop || art.backdrop;
+              preloadImageURL(item.tmdbBackdrop);
+              writeBackdrop(task.key, item.tmdbBackdrop);
+            }
+          } else {
+            tmdbLookupFailed.add(task.key);
+          }
+        } else if (item.tmdbBackdrop) {
+          preloadImageURL(item.tmdbBackdrop);
+        } else if (item.tmdbPoster) {
+          preloadImageURL(item.tmdbPoster);
+        }
+      } catch (e) {
+        /* sem rede — segue sem arte extra */
+      }
+      tmdbPreloadActive--;
+      if (tmdbPreloadQueue.length) pumpTMDBPreload();
+    })();
+  }
+}
+function preloadTMDBArt() {
+  if (app.mode === "demo") return;
+  try {
+    heroMovies().forEach((pair) => queueTMDBArt(pair[0], "movie", true));
+  } catch (e) {}
+  try {
+    sortedHomeMovies().slice(0, 80).forEach((pair) => queueTMDBArt(pair[0], "movie", false));
+  } catch (e) {}
+  M.slice(0, 120).forEach((m) => queueTMDBArt(m, "movie", false));
+  S.slice(0, 80).forEach((s) => queueTMDBArt(s, "series", false));
+  pumpTMDBPreload();
+}
+function queueVisibleTMDBArt(n) {
+  if (app.mode === "demo") return;
+  try {
+    if (n === "home") preloadTMDBArt();
+    else if (n === "movies") {
+      M.slice(0, Math.min(pages.movies || 50, 60)).forEach((m) => queueTMDBArt(m, "movie", true));
+      pumpTMDBPreload();
+    } else if (n === "series") {
+      S.slice(0, Math.min(pages.series || 50, 60)).forEach((s) => queueTMDBArt(s, "series", true));
+      pumpTMDBPreload();
+    } else if (n === "mdetail") {
+      queueTMDBArt(state.mv, "movie", true);
+      pumpTMDBPreload();
+    } else if (n === "sdetail") {
+      queueTMDBArt(state.sr, "series", true);
+      pumpTMDBPreload();
+    }
+  } catch (e) {}
+}
+
 function updatePrograms() {
   const now = Date.now();
   CH.forEach((c) => {
@@ -2600,9 +2716,9 @@ ACT.ch = async (t) => {
       const r = await api("get_short_epg", { stream_id: c.streamId, limit: 20 });
       const dec = (s) => {
         try {
-          return esc(decodeURIComponent(Array.from(atob(s), (x) => "%" + x.charCodeAt(0).toString(16).padStart(2, "0")).join("")));
+          return esc(deent(decodeURIComponent(Array.from(atob(s), (x) => "%" + x.charCodeAt(0).toString(16).padStart(2, "0")).join(""))));
         } catch (e) {
-          return esc(s || "");
+          return esc(deent(s || ""));
         }
       };
       app.xml[c.epgId || c.id] = asArray(r.epg_listings).map((x) => ({ start: Number(x.start_timestamp) * 1e3 || Date.parse(x.start), end: Number(x.stop_timestamp) * 1e3 || Date.parse(x.end), n: dec(x.title), d: dec(x.description) }));
@@ -3096,7 +3212,7 @@ SCREENS.epg = () => {
   if (!sel) return sharedShell("epg", '<div class="shared-body"><div class="empty">Nenhum canal disponível</div></div>');
   const visible = list.slice(0, pages.epg);
   const rows = visible.some((c) => c.id === sel.id) ? visible : [sel, ...visible];
-  return sharedShell("epg", '<div class="shared-body epg-body"><div class="epg-folder-row"><button class="epg-folder" data-f data-k="epg-folder" data-a="epgfolder" aria-label="Pasta '.concat(esc(sel.cat), '. Use as setas para trocar">‹ &nbsp; ').concat(esc(sel.cat), ' &nbsp; ›</button></div><div class="epg-content"><div class="scr sv epg-channels" id="elist"><div>').concat(rows.map((c) => erow(c, sel)).join("")).concat(list.length > pages.epg ? moreButton("epg", list.length - pages.epg) : "", '</div></div><div id="eright" class="epg-right">').concat(eRight(sel), "</div></div></div>"));
+  return sharedShell("epg", '<div class="shared-body epg-body"><div class="epg-folder-row"><button class="epg-folder" data-f data-k="epg-folder" data-a="epgfolder" aria-label="Pasta '.concat(sel.cat, '. Use as setas para trocar">‹ &nbsp; ').concat(sel.cat, ' &nbsp; ›</button></div><div class="epg-content"><div class="scr sv epg-channels" id="elist"><div>').concat(rows.map((c) => erow(c, sel)).join("")).concat(list.length > pages.epg ? moreButton("epg", list.length - pages.epg) : "", '</div></div><div id="eright" class="epg-right">').concat(eRight(sel), "</div></div></div>"));
 };
 let globalQuery = "";
 function globalSearch(value) {
@@ -3370,12 +3486,12 @@ async function ensureGuide(c) {
         try {
           const bytes = atob(s || "");
           try {
-            return esc(decodeURIComponent(Array.from(bytes, (x) => "%" + x.charCodeAt(0).toString(16).padStart(2, "0")).join("")));
+            return esc(deent(decodeURIComponent(Array.from(bytes, (x) => "%" + x.charCodeAt(0).toString(16).padStart(2, "0")).join(""))));
           } catch (e) {
-            return esc(bytes);
+            return esc(deent(bytes));
           }
         } catch (e) {
-          return esc(s || "");
+          return esc(deent(s || ""));
         }
       };
       c.epgId = c.epgId || c.id;
@@ -3486,7 +3602,82 @@ function verifyLandscape(url, strict = false) {
    (posters) de alta qualidade para o Hero da home e para os heroes de filmes
    e series. Match por titulo normalizado + ano; cache proprio. */
 const TMDB_KEY = "eec968f8871bd9acccaf19d2f9659238";
+const TMDB_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJlZWM5NjhmODg3MWJkOWFjY2NhZjE5ZDJmOTY1OTIzOCIsIm5iZiI6MTc5Mzk5NjQ5NC4xOCwic3ViIjoiNmFlZTM2Y2U2NDBlMzkzNTRmMTJmZjIyIiwic2NvcGVzIjpbImFwaV9yZWFkIl0sInZlcnNpb24iOjF9.T2ij4oMyMs8ZhV1hIR7Q1q6bEJIIcU14QjJyMOeUvI0";
 const tmdbCache = new Map();
+/* Rodada 8 (1): autenticacao conforme o formato da chave — api_key na query
+   (v3) e/ou Authorization: Bearer (v4). Chave JWT vai direto no header. */
+function tmdbRequest(url) {
+  const jwt = TMDB_KEY.split(".").length === 3;
+  const withKey = !jwt && TMDB_KEY ? url + (url.indexOf("?") >= 0 ? "&" : "?") + "api_key=" + encodeURIComponent(TMDB_KEY) : "";
+  return (async () => {
+    if (withKey) {
+      try {
+        return await (await request(withKey)).json();
+      } catch (e) {
+        if (!TMDB_TOKEN || (e && e.name === "AbortError")) throw e;
+      }
+    }
+    const r = await fetch(url, { headers: { Authorization: "Bearer " + (jwt ? TMDB_KEY : TMDB_TOKEN) }, cache: "no-store" });
+    if (!r.ok) throw Error("TMDB HTTP " + r.status);
+    return await r.json();
+  })();
+}
+/* Rodada 8 (1): URLs de imagem pelo /configuration do TMDB (com fallback no
+   padrao https://image.tmdb.org/t/p/<size><file_path>). */
+let tmdbImageConfig = null, tmdbImageConfigAt = 0, tmdbImageConfigPending = null;
+function tmdbConfig() {
+  if (tmdbImageConfig && Date.now() - tmdbImageConfigAt < 7 * 864e5) return Promise.resolve(tmdbImageConfig);
+  if (tmdbImageConfigPending) return tmdbImageConfigPending;
+  tmdbImageConfigPending = (async () => {
+    try {
+      const saved = storage.get("tmdbConfig", null);
+      if (saved && saved.base && saved.time > Date.now() - 7 * 864e5) {
+        tmdbImageConfig = saved;
+      } else {
+        const data = await tmdbRequest("https://api.themoviedb.org/3/configuration");
+        const img = (data && data.images) || {};
+        tmdbImageConfig = {
+          base: safeURL(String(img.secure_base_url || img.base_url || "")) || "https://image.tmdb.org/t/p/",
+          poster: Array.isArray(img.poster_sizes) && img.poster_sizes.length ? img.poster_sizes : ["w780", "w500", "original"],
+          backdrop: Array.isArray(img.backdrop_sizes) && img.backdrop_sizes.length ? img.backdrop_sizes : ["w1280", "original"],
+          time: Date.now()
+        };
+        storage.set("tmdbConfig", tmdbImageConfig);
+      }
+    } catch (e) {
+      if (!tmdbImageConfig) tmdbImageConfig = { base: "https://image.tmdb.org/t/p/", poster: ["w780", "w500", "original"], backdrop: ["w1280", "original"], time: Date.now() };
+    }
+    tmdbImageConfigAt = Date.now();
+    tmdbImageConfigPending = null;
+    return tmdbImageConfig;
+  })();
+  return tmdbImageConfigPending;
+}
+/* Rodada 8 (1): cache persistente de arte TMDB (30d com arte, 3d sem). */
+function tmdbArtLoad(key) {
+  try {
+    const all = storage.get("tmdbArt", null);
+    const entry = all && all[key];
+    if (entry && entry.art) {
+      const ttl = (entry.art.backdrop || entry.art.poster) ? 30 * 864e5 : 3 * 864e5;
+      if (entry.time > Date.now() - ttl) return entry.art;
+    }
+  } catch (e) {}
+  return null;
+}
+function tmdbArtSave(key, art) {
+  try {
+    const all = storage.get("tmdbArt", {}) || {};
+    all[key] = { art, time: Date.now() };
+    const keys = Object.keys(all);
+    if (keys.length > 400) {
+      keys.sort((a, b) => ((all[a] && all[a].time) || 0) - ((all[b] && all[b].time) || 0));
+      for (const k of keys.slice(0, keys.length - 400)) delete all[k];
+    }
+    storage.set("tmdbArt", all);
+  } catch (e) {}
+}
+
 function tmdbNorm(s) {
   return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
@@ -3505,24 +3696,35 @@ function tmdbYearOf(item) {
   const m = String((item && item.t) || "").match(/\(((?:19|20)\d{2})\)\s*$/);
   return Number(item && item.y) || Number(m && m[1]) || 0;
 }
-function tmdbImage(path, size) {
-  return typeof path === "string" && path ? safeURL("https://image.tmdb.org/t/p/" + size + path) : "";
+function tmdbPickSize(sizes, preferred) {
+  for (const p of preferred) if (sizes.indexOf(p) >= 0) return p;
+  return sizes.indexOf("original") >= 0 ? "original" : (sizes[sizes.length - 1] || "original");
+}
+function tmdbImage(path, kind) {
+  if (typeof path !== "string" || !path) return "";
+  const cfg = tmdbImageConfig;
+  const base = cfg && cfg.base ? cfg.base : "https://image.tmdb.org/t/p/";
+  const preferred = kind === "poster" ? ["w780", "w500"] : ["w1280"];
+  const sizes = kind === "poster" ? (cfg && cfg.poster) : (cfg && cfg.backdrop);
+  return safeURL(base + (sizes ? tmdbPickSize(sizes, preferred) : preferred[0]) + path);
 }
 async function tmdbArtwork(item, kind) {
   const query = tmdbQueryFor(item), year = tmdbYearOf(item), empty = { backdrop: "", poster: "" };
   if (!query) return empty;
+  await tmdbConfig();
   const cacheKey = (kind === "series" ? "tv" : "movie") + "|" + tmdbNorm(query) + "|" + year;
+  const savedArt = tmdbArtLoad(cacheKey);
+  if (savedArt) return savedArt;
   if (tmdbCache.has(cacheKey)) return tmdbCache.get(cacheKey);
   const task = (async () => {
     const out = { backdrop: "", poster: "" };
     try {
       const endpoint = new URL("https://api.themoviedb.org/3/search/" + (kind === "series" ? "tv" : "movie"));
-      endpoint.searchParams.set("api_key", TMDB_KEY);
       endpoint.searchParams.set("language", "pt-BR");
       endpoint.searchParams.set("include_adult", "false");
       endpoint.searchParams.set("query", query);
       if (year) endpoint.searchParams.set(kind === "series" ? "first_air_date_year" : "year", String(year));
-      const data = await (await request(endpoint.toString())).json();
+      const data = await tmdbRequest(endpoint.toString());
       const results = (data && data.results) || [];
       let best = null;
       for (const r of results.slice(0, 6)) {
@@ -3543,13 +3745,14 @@ async function tmdbArtwork(item, kind) {
         }
       }
       if (best) {
-        out.backdrop = tmdbImage(best.backdrop_path, "w1280") || tmdbImage(best.backdrop_path, "original");
-        out.poster = tmdbImage(best.poster_path, "w780") || tmdbImage(best.poster_path, "original");
+        out.backdrop = tmdbImage(best.backdrop_path, "backdrop");
+        out.poster = tmdbImage(best.poster_path, "poster");
       }
     } catch (e) {
       /* sem rede / sem match — mantem os fallbacks atuais */
     }
     tmdbCache.set(cacheKey, out);
+    tmdbArtSave(cacheKey, out);
     if (tmdbCache.size >= 320) tmdbCache.delete(tmdbCache.keys().next().value);
     return out;
   })();
@@ -3705,11 +3908,12 @@ function dedupeHeroMovies(list) {
     const item = pair[0];
     if (!item) continue;
     if (app.mode !== "demo" && DEMO_MOVIE_OBJECTS.has(item)) continue;
-    const nk = heroTitleKey(item), ik = heroImageKey(item);
+    const nk = heroTitleKey(item), imgs = heroImageList(item);
     if (nk && names.has(nk)) continue;
-    if (ik.length > 12 && images.has(ik)) continue;
+    /* Rodada 8 (2): capa OU wallpaper repetido = filme descartado do Hero. */
+    if (imgs.some((u) => images.has(u))) continue;
     if (nk) names.add(nk);
-    if (ik.length > 12) images.add(ik);
+    imgs.forEach((u) => images.add(u));
     out.push(pair);
     if (out.length >= 20) break;
   }
@@ -3722,11 +3926,19 @@ function heroMovies() {
   }
   return heroCandidates;
 }
-/* Rodada 7 (A): garante o MINIMO de 12 titulos com wallpaper no Hero da home.
-   Quando o catalogo nao tem arte propria, busca a oficial no TMDB ate a grade
-   completar (12 wallpapers diferentes / 12 titulos distintos). */
+/* Rodada 8 (2): MINIMO 12 filmes diferentes no Hero da home — wallpapers
+   funcionais (candidatas verificadas) e NUNCA repetindo capa nem wallpaper
+   entre os itens; titulo duplicado/variante tambem e descartado. Se um filme
+   cair (sem wallpaper), outro distinto entra no lugar. */
 const HERO_MIN_SLIDES = 12;
 let heroFillBusy = false;
+function heroImageList(item) {
+  const out = [];
+  const img = String((item && item.img) || ""), bk = String((item && item.backdrop) || "");
+  if (img.length > 12) out.push(img.split("?")[0].toLowerCase());
+  if (bk.length > 12 && bk.split("?")[0].toLowerCase() !== out[0]) out.push(bk.split("?")[0].toLowerCase());
+  return out;
+}
 function fillHeroPool() {
   if (heroFillBusy || app.mode === "demo" || !M.length) return;
   try {
@@ -3747,21 +3959,22 @@ function fillHeroPool() {
           size = 0;
         }
         if (size >= HERO_MIN_SLIDES) break;
-        if (++attempts > 60) break;
+        if (++attempts > 90) break;
         const item = pair && pair[0];
         if (!item || heroHasWallpaper(item)) continue;
         const key = backdropKey(item, "movie");
         if (heroWallpaperFailed.has(key)) continue;
-        const nk = heroTitleKey(item), ik = heroImageKey(item);
+        const nk = heroTitleKey(item), imgs = heroImageList(item);
         if (nk && seen.has(nk)) continue;
-        if (ik.length > 12 && seenImg.has(ik)) continue;
+        if (imgs.some((u) => seenImg.has(u))) continue;
         if (nk) seen.add(nk);
-        if (ik.length > 12) seenImg.add(ik);
+        imgs.forEach((u) => seenImg.add(u));
         const tmdb = await tmdbArtwork(item, "movie");
         if (tmdb && tmdb.backdrop) {
           item.tmdbBackdrop = item.tmdbBackdrop || tmdb.backdrop;
           item.tmdbPoster = item.tmdbPoster || tmdb.poster;
           item.heroArtwork = [tmdb.backdrop].concat(item.heroArtwork || []);
+          writeBackdrop(backdropKey(item, "movie"), tmdb.backdrop);
           heroCandidates = null;
           if (state.screen === "home") repaintHero();
         }

@@ -30,6 +30,7 @@ from patch_round4 import patch_index_round4, patch_player_round4
 from patch_round5 import patch_index_round5, patch_player_round5  # noqa: E402
 from patch_round6 import patch_index_round6  # noqa: E402  # noqa: E402
 from patch_round7 import patch_index_round7, patch_player_round7  # noqa: E402
+from patch_round8 import patch_index_round8  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRACTED = os.path.join(ROOT, "apk_work", "extracted", "assets")
@@ -330,6 +331,10 @@ def patch_index(text):
     # --- (3g) rodada 7: TMDB nos heroes (min 12), logos por familia, EPG livre,
     #     excluir lista salva, foco do player arredondado ---
     text, report = patch_index_round7(text, report)
+
+    # --- (3h) rodada 8: TMDB completo (auth/config/preload), Hero 12 sem
+    #     imagem repetida, nomes sem entidades HTML ---
+    text, report = patch_index_round8(text, report)
 
     # --- (4) verificacao de preservacao ---
     for token, desc in [

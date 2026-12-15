@@ -119,7 +119,7 @@ chk("normalizacao de titulos (L)/ano/sufixos", "function heroTitleKey(item)" in 
     and "\\(\\s*(?:l|leg|legendado|dublado|dub|hd|sd|4k|full|original)" in idx)
 chk("chave de capa/imagem", "function heroImageKey(item)" in idx)
 chk("dedupe por nome + mesma capa", "function dedupeHeroMovies(list)" in idx
-    and "names.has(nk)" in idx and "images.has(ik)" in idx
+    and "names.has(nk)" in idx and "images.has(u)" in idx and "function heroImageList(item)" in idx
     and "DEMO_MOVIE_OBJECTS.has(item)" in idx)
 chk("Hero usa lista dedupe de filmes distintos (R5: filtrada por wallpaper)",
     "heroCandidates = dedupeHeroMovies(sortedHomeMovies()).filter((pair) => heroHasWallpaper(pair[0]));" in idx)
