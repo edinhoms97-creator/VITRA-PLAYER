@@ -550,3 +550,32 @@ the same filename by default and accept `VITRA_APK=<file>` as an override.
 Requires `cryptography`, `asn1crypto`, `apksigtool`, `androguard`, `acorn` and
 the original APK at `dropbox/VITRA-Player.apk` (fetch with the Dropbox
 connector). No JDK, apksigner or apktool needed.
+
+## Rodada 12 — Hero 12–30 por pastas (slide 5s) + cache de capas + Filmes rápido
+
+- **Hero com 12–30 títulos distintos** (nunca mais 1): composição por pastas —
+  até 5 de **Lançamentos**, até 5 de **4K/UHD**, e gêneros em lotes de
+  5 títulos por pasta até completar 30 (sobras/avanço completam 12–30).
+  Título/capa repetidos continuam deduplicados (sem título repetido nem mesma capa).
+- **Slide automático a cada 5 segundos** mesmo com o foco do D-pad no Hero (TV);
+  o foco é preservado no botão equivalente após cada troca.
+- **Anti-falha (regra nova):** item sem wallpaper próprio ou que falhe mostra o
+  fallback de imagem do app/item e **continua** no Hero; a falha nunca mais
+  derruba a faixa nem dispara loop de repaint. (Reverte o "só wallpaper real"
+  da Rodada 5 e o descarte por imagem repetida das Rodadas 8/9.)
+- **Cache de todas as capas/imagens:** memória (160 itens) + localStorage
+  (LRU, teto ~3,2 MB, chave `vitra.covers.v1`) — capas, logos e wallpapers já
+  carregados reaparecem instantâneos, sem novo download a cada abertura ou
+  troca de slide.
+- **Filmes rápido:** a lista usa janela de renderização com botão
+  "CARREGAR MAIS" (50 por página) — abre sem travar mesmo com milhares de
+  itens; bloqueio por imagens lentas/repetidas eliminado pelo cache.
+
+**Entrega:** `VITRA-Player-3.0.4-corrigido-v12.apk` (mesma chave de assinatura —
+atualização direta por cima, sem desinstalar). Verificadores 3–12: 10/10.
+Composição simulada (catálogo com 8 lançamentos, 6 4K e 5 gêneros):
+**30 títulos = 5 Lançamentos + 5 4K + 20 de gêneros (Ação 5, Comédia 5,
+Terror 5, Drama 5)**. Cenário extremo (12 títulos com a mesma capa do provedor):
+12 permanecem no Hero (antes: 1).
+
+Link: https://www.dropbox.com/scl/fi/g63bggr0rzfnebimgg33o/VITRA-Player-3.0.4-corrigido-v12.apk?rlkey=7swgbzgq17t8y5u5ngmyav1jj&dl=1

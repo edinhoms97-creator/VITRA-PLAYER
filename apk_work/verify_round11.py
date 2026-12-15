@@ -110,7 +110,7 @@ def main():
           and 'normLanc(item.g).indexOf("lancament") >= 0' in index
           and 'normLanc(item.cat).indexOf("lancament") >= 0' in index)
     check("ordem do Hero/fill/preload com lançamentos primeiro",
-          'const sortedHomeMovies = () => lancamentosFirst(orderItems(M.map((m, i) => [m, i]), "rated"));' in index)
+          'const sortedHomeMovies = () => heroCompose(lancamentosFirst(orderItems(M.map((m, i) => [m, i]), "rated")));' in index)
 
     # ---------------- preservacao R1..R10 ----------------
     for token, desc in [

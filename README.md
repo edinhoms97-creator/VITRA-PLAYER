@@ -27,3 +27,9 @@ mobile e TV. Tudo das rodadas 1–10 preservado.
 
 Download (Dropbox, link direto):
 `https://www.dropbox.com/scl/fi/j6yg0pwsr7bcy8rkve5ap/VITRA-Player-3.0.4-corrigido-v11.apk?rlkey=uggkicgp879ytt9vljf3bav3q&dl=1`
+
+### Rodada 12 (Hero 12–30 por pastas + cache de capas)
+- Hero por pastas: até 5 Lançamentos + até 5 4K + gêneros em lotes de 5 até 12–30; slide automático de 5s (mesmo com foco na TV).
+- Item sem wallpaper/falho usa fallback e continua — nunca mais Hero com 1 título.
+- Cache de todas as capas (memória + localStorage) e Filmes paginado (CARREGAR MAIS).
+- APK: https://www.dropbox.com/scl/fi/g63bggr0rzfnebimgg33o/VITRA-Player-3.0.4-corrigido-v12.apk?rlkey=7swgbzgq17t8y5u5ngmyav1jj&dl=1

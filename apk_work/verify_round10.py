@@ -40,12 +40,17 @@ def cert_from_v2(apk_bytes):
         return out
 
     while p < end:
-        size = struct.unpack_from("<Q", apk_bytes, p)[0]
-        bid = struct.unpack_from("<H", apk_bytes, p + 12)[0]
-        if bid == 0x7109871a:
-            pair, _ = lps(apk_bytes, p + 12 + 2 + 4)
-            certs = pseq(pair)[0]
-        p += 12 + 8 + size
+        ln = struct.unpack_from("<Q", apk_bytes, p)[0]
+        iid = struct.unpack_from("<I", apk_bytes, p + 8)[0]
+        if iid in (0x7109871A, 0xF05368C0):
+            v = apk_bytes[p + 12:p + 8 + ln]
+            ss, _ = lps(v, 0)
+            signer = pseq(ss)[0]
+            sd, _ = lps(signer, 0)
+            _, q = lps(sd, 0)
+            cseq, _ = lps(sd, q)
+            certs.append((iid, pseq(cseq)[0]))
+        p += 8 + ln
     return certs
 
 
@@ -160,13 +165,13 @@ function heroWallpaperClaimedByOther(item) {
 }
 function distinctWallpaperHero(list) {
   heroWallpaperOwners.clear();
-  const out = [];
+  const head = [], tail = [];
   for (const item of list) {
     const known = item.known || "";
-    if (known && !claimHeroWallpaper(known, item.id)) continue;
-    out.push(item);
+    if (known && !claimHeroWallpaper(known, item.id)) tail.push(item);
+    else head.push(item);
   }
-  return out;
+  return head.concat(tail);
 }
 const M = [
   { id: 'A', cover: 'a.jpg', known: 'collage.jpg' },
@@ -175,7 +180,7 @@ const M = [
   { id: 'D', cover: 'd.jpg', known: 'real-d.jpg' },
 ];
 let list = distinctWallpaperHero(M);
-assert.strictEqual(list.map((x) => x.id).join(','), 'A,D');
+assert.strictEqual(list.map((x) => x.id).join(','), 'A,D,B,C', 'R12: ordena, nao derruba');
 const need = M.filter((x) => heroWallpaperClaimedByOther(x)).map((x) => x.id);
 assert.strictEqual(need.join(','), 'B,C');
 M[1].known = 'tmdb-b.jpg'; M[2].known = 'tmdb-c.jpg';

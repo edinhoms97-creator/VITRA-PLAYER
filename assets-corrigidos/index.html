@@ -586,7 +586,80 @@ const ph = (id, w = 1200, h = 627) => "".concat(PX).concat(id, "/pexels-photo-")
 const A = [ph(8474718), ph(8474792), ph(8474800), ph(8474455)];
 const SC = [ph(32285250, 600, 340), ph(32190700, 600, 340), ph(32101293, 600, 340)];
 const V = [ph(10068857), ph(10068861), ph(10068853), ph(10068863)];
-const img = (u, st = "") => '<img src="'.concat(esc(u), '" referrerpolicy="no-referrer" alt="" loading="lazy" style="').concat(st, '" onerror="this.remove()">');
+/* Rodada 12 (2): cache de capas/imagens — memória + localStorage (LRU).
+   Toda imagem que já carregou uma vez reaparece instantaneamente, sem novo
+   download a cada abertura ou troca de slide. */
+const coverMem = new Map();
+const COVER_KEY = "vitra.covers.v1";
+const COVER_MEM_MAX = 160;
+const COVER_DISK_MAX = 3200000;
+let coverDisk = null, coverDiskTimer = 0;
+function coverDiskLoad() {
+  if (coverDisk) return coverDisk;
+  coverDisk = {};
+  try {
+    const raw = localStorage.getItem(COVER_KEY);
+    if (raw) coverDisk = JSON.parse(raw) || {};
+  } catch (e) {
+    coverDisk = {};
+  }
+  return coverDisk;
+}
+function coverDiskSave() {
+  if (coverDiskTimer) return;
+  coverDiskTimer = setTimeout(() => {
+    coverDiskTimer = 0;
+    try {
+      const d = coverDiskLoad();
+      let urls = Object.keys(d), total = 0;
+      for (const u of urls) total += String((d[u] && d[u].d) || "").length;
+      if (total > COVER_DISK_MAX) {
+        urls = urls.sort((a, b) => Number((d[a] && d[a].at) || 0) - Number((d[b] && d[b].at) || 0));
+        while (urls.length && total > COVER_DISK_MAX) {
+          const old = urls.shift(), rec = d[old];
+          total -= String((rec && rec.d) || "").length;
+          delete d[old];
+        }
+      }
+      localStorage.setItem(COVER_KEY, JSON.stringify(d));
+    } catch (e) {}
+  }, 2500);
+}
+function coverCacheSrc(u) {
+  const url = String(u || "");
+  if (!url || url.indexOf("data:") === 0 || url.indexOf("http") !== 0) return url;
+  const hit = coverMem.get(url) || coverDiskLoad()[url];
+  const data = typeof hit === "string" ? hit : hit && hit.d;
+  if (data) {
+    coverMem.set(url, data);
+    return data;
+  }
+  return url;
+}
+function coverCachePut(url, data) {
+  const u = String(url || "");
+  if (!u || !data || String(data).indexOf("data:") !== 0) return;
+  coverMem.set(u, String(data));
+  if (coverMem.size > COVER_MEM_MAX) coverMem.delete(coverMem.keys().next().value);
+  const d = coverDiskLoad();
+  d[u] = { d: String(data), at: Date.now() };
+  coverDiskSave();
+}
+document.addEventListener("load", (e) => {
+  const t = e.target;
+  if (!t || !t.tagName || t.tagName !== "IMG") return;
+  const url = String(t.getAttribute("src") || "");
+  if (!url || url.indexOf("http") !== 0 || coverMem.has(url)) return;
+  try {
+    fetch(url, { credentials: "omit" }).then((r) => (r && r.ok ? r.blob() : null)).then((b) => {
+      if (!b || b.size > 900000) return;
+      const fr = new FileReader();
+      fr.onload = () => coverCachePut(url, String(fr.result || ""));
+      fr.readAsDataURL(b);
+    }).catch(() => {});
+  } catch (e) {}
+}, true);
+const img = (u, st = "") => '<img src="'.concat(esc(coverCacheSrc(u)), '" referrerpolicy="no-referrer" alt="" loading="lazy" style="').concat(st, '" onerror="this.remove()">');
 let uid = 0;
 function rng(s) {
   return () => {
@@ -862,8 +935,9 @@ function mList() {
   return M.map((m, i) => [m, i]).filter(([m]) => (c === "TODOS" || (m.g.toUpperCase() === c || (app.mode === "demo" && c === "LANÇAMENTOS" && m.new))) && (!q || m.t.toLowerCase().includes(q)));
 }
 function mGrid() {
-  const l = mList();
-  return l.length ? l.map(([m, i]) => mCard(m, i)).join("") : '<div class="empty">Nenhum filme encontrado</div>';
+  /* Rodada 12 (2): janela de renderização (pages + CARREGAR MAIS) — a
+     lista de Filmes abre rápida, sem travar com milhares de cartões/imagens. */
+  return pageItems(mList(), "movies", ([m, i]) => mCard(m, i), "Nenhum filme encontrado");
 }
 function isWatchListCat(v) { return String(v || "").toUpperCase() === "WATCH LIST"; }
 function watchListTitles(ty) {
@@ -3331,7 +3405,51 @@ function lancamentosFirst(list) {
   }
   return head.concat(tail);
 }
-const sortedHomeMovies = () => lancamentosFirst(orderItems(M.map((m, i) => [m, i]), "rated"));
+/* Rodada 12 (1): composição do Hero por pastas — até 5 de Lançamentos,
+   até 5 de 4K/UHD e lotes de 5 por gênero/pasta até 12-30 títulos
+   distintos; o restante completa (nunca 1 título). */
+function heroFolderKind(item) {
+  const s = normLanc((item && item.g) || "") + " " + normLanc((item && item.cat) || "");
+  if (s.indexOf("lancament") >= 0) return "lanc";
+  if (s.indexOf("4k") >= 0 || s.indexOf("uhd") >= 0) return "4k";
+  return "genre";
+}
+function heroCompose(list) {
+  const lanc = [], uhd = [], overflow = [], groups = new Map();
+  for (const pair of list) {
+    const item = pair && pair[0];
+    if (!item) continue;
+    const kind = heroFolderKind(item);
+    if (kind === "lanc") (lanc.length < 5 ? lanc : overflow).push(pair);
+    else if (kind === "4k") (uhd.length < 5 ? uhd : overflow).push(pair);
+    else {
+      const g = normLanc((item && item.g) || "") || "outros";
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(pair);
+    }
+  }
+  const out = lanc.concat(uhd);
+  let added = true;
+  while (out.length < HERO_MAX_SLIDES && added) {
+    added = false;
+    for (const ent of groups) {
+      if (out.length >= HERO_MAX_SLIDES) break;
+      const take = ent[1].splice(0, 5);
+      if (take.length) {
+        for (const p of take) out.push(p);
+        added = true;
+      }
+    }
+  }
+  for (const ent of groups) {
+    for (const p of ent[1]) out.push(p);
+  }
+  /* Rodada 12 (1): sobra de Lançamentos/4K completa 12-30 quando os
+     gêneros não bastam (anti-falha: nunca 1 título). */
+  for (const p of overflow) out.push(p);
+  return out;
+}
+const sortedHomeMovies = () => heroCompose(lancamentosFirst(orderItems(M.map((m, i) => [m, i]), "rated")));
 homeHero = () => {
   const list = heroMovies();
   if (!list.length) return heroWallpaper(null, 0) + '<div class="ov"></div><div class="hero-wait empty" role="status">Sem filmes nesta playlist.</div>';
@@ -3843,7 +3961,7 @@ function heroWallpaper(item, position) {
   /* Conta paga: nenhum wallpaper/arquivo do modo demonstracao. */
   const local = demo ? '<img class="hero-local" data-hero-local="' + localIndex + '" src="' + heroLocalURL(localIndex) + '" alt="">' : "";
   const remote = !demo && key ? heroImages.get(key) : null;
-  const known = !demo && key ? readBackdrop(key) || safeURL((item && item.tmdbBackdrop) || "") || safeURL((item && item.backdrop) || "") || (remote ? remote.url : "") : "";
+  const known = !demo && key ? readBackdrop(key) || safeURL((item && item.tmdbBackdrop) || "") || safeURL((item && item.backdrop) || "") || (remote ? remote.url : "") || appWallpaperSrc(key) : "";
   const coverURL = !demo && item ? safeURL(String(item.img || item.cover || item.tmdbPoster || "")) : "";
   const cover = coverURL ? '<img class="hero-cover" referrerpolicy="no-referrer" alt="" src="' + esc(coverURL) + '" onerror="this.hidden=true">' : "";
   const landscape = '<img class="landscape-img" referrerpolicy="no-referrer" alt=""' + (known ? ' src="' + esc(known) + '"' : "") + '>';
@@ -3946,12 +4064,10 @@ function fetchHeroWallpaper(item) {
       writeBackdrop(key, url);
     } else {
       if (heroRetryAt.size >= 48) heroRetryAt.delete(heroRetryAt.keys().next().value);
-      heroRetryAt.set(key, Date.now() + 30000);
-      /* Rodada 5 (5): wallpaper invalido/nao carregou — o filme sai do
-         Hero em definitivo (regra estrita: so wallpaper real). */
+      heroRetryAt.set(key, Date.now() + 45000);
+      /* Rodada 12 (1): item sem wallpaper próprio continua no Hero com o
+         fallback do app/item — sem loop de repaint, sem derrubar a faixa. */
       heroWallpaperFailed.add(key);
-      heroCandidates = null;
-      if (state.screen === "home") setTimeout(() => repaintHero(), 400);
     }
     return url;
   })().catch((e) => {
@@ -4022,16 +4138,19 @@ function heroKnownWallpaper(item) {
   return String((img && img.url) || readBackdrop(key) || (item && item.tmdbBackdrop) || (item && item.backdrop) || (item && item.heroArtwork && item.heroArtwork[0]) || "");
 }
 function distinctWallpaperHero(list) {
+  /* Rodada 12 (1): nunca derruba itens — imagem repetida/faltando usa o
+     fallback do app/item e o título continua; quem tem wallpaper próprio
+     (distinto) aparece primeiro. */
   heroWallpaperOwners.clear();
-  const out = [];
+  const head = [], tail = [];
   for (const pair of list) {
     const item = pair && pair[0];
     if (!item) continue;
     const known = heroKnownWallpaper(item);
-    if (known && !claimHeroWallpaper(known, backdropKey(item, "movie"))) continue;
-    out.push(pair);
+    if (known && !claimHeroWallpaper(known, backdropKey(item, "movie"))) tail.push(pair);
+    else head.push(pair);
   }
-  return out;
+  return head.concat(tail);
 }
 /* Rodada 10 (1): wallpaper repetido entre filmes distintos nao e duplicata —
    o item precisa de wallpaper proprio para entrar no Hero. */
@@ -4047,7 +4166,9 @@ function heroMovies() {
      imagem pula só ele; os demais filmes distintos continuam no Hero. */
   try {
     if (!heroCandidates || heroCandidates.length && heroCandidates[0][0] !== M[heroCandidates[0][1]] || !heroCandidates.length && M.length) {
-      heroCandidates = distinctWallpaperHero(dedupeHeroMovies(sortedHomeMovies()).filter((pair) => heroHasWallpaper(pair[0])));
+      /* Rodada 12 (1): sem filtro de wallpaper — item sem imagem própria
+         usa o fallback do app/item e continua (nunca 1 título). */
+      heroCandidates = distinctWallpaperHero(dedupeHeroMovies(sortedHomeMovies()));
     }
     return heroCandidates;
   } catch (e) {
@@ -4171,15 +4292,28 @@ function armHero() {
   heroTimer = setTimeout(() => {
     const hero = $("#hero", scr());
     if (state.screen !== "home" || !hero || $("#player").classList.contains("on")) return;
-    // Never change the title while the viewer is about to activate its controls.
-    if (hero.contains(document.activeElement)) armHero();
-    else advanceHero(1);
+    /* Rodada 12 (1): transição automática a cada 5 segundos mesmo com o
+       foco no Hero (o foco é preservado no botão equivalente após a troca). */
+    advanceHero(1);
   }, 5e3);
 }
 function repaintHero() {
   fillHeroPool();
   if (state.screen !== "home" || !$("#hero", scr())) return;
+  /* Rodada 12 (1): troca de slide preserva o foco no botão equivalente. */
+  const active = document.activeElement;
+  const heroBox = $("#hero", scr());
+  const keepKey = active && heroBox && heroBox.contains(active) ? String(active.getAttribute("data-k") || "") : "";
   swap("#hero", homeHero());
+  if (keepKey) {
+    const els = $$("#hero [data-k]", scr());
+    for (const el of els) {
+      if (el.getAttribute("data-k") === keepKey) {
+        focusEl(el);
+        break;
+      }
+    }
+  }
   updateVisibleBackdrop();
   armHero();
 }
@@ -4353,7 +4487,7 @@ function updateVisibleBackdrop() {
         const warm = heroImages.get(key) || (readBackdrop(key) ? { url: readBackdrop(key) } : null);
         if (warm) showHeroImage(box, key, warm.url);
         else fetchHeroWallpaper(item).then((url) => {
-          if (state.screen === "home" && app.mode !== "demo") showHeroImage($("#hero .hero-wallpaper", scr()), key, url);
+          if (state.screen === "home" && app.mode !== "demo") showHeroImage($("#hero .hero-wallpaper", scr()), key, url || appWallpaperSrc(key));
         });
         for (let hi = 1; hi <= 12 && hi < list.length; hi++) fetchHeroWallpaper(list[(state.heroI + hi) % list.length][0]);
       }

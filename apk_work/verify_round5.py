@@ -176,7 +176,7 @@ chk("funcao de teste de wallpaper (heroHasWallpaper)",
     and "heroWallpaperFailed.has(key)" in idx
     and "heroBackdropURLs(item).length" in idx)
 chk("lista do Hero filtrada por wallpaper",
-    "dedupeHeroMovies(sortedHomeMovies()).filter((pair) => heroHasWallpaper(pair[0]))" in idx)
+    "heroCandidates = distinctWallpaperHero(dedupeHeroMovies(sortedHomeMovies()));" in idx)
 chk("falha de wallpaper remove o filme do Hero em definitivo",
     "heroWallpaperFailed.add(key);" in idx
     and "heroCandidates = null;" in idx

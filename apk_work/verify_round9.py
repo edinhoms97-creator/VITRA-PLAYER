@@ -39,12 +39,17 @@ def cert_from_v2(apk_bytes):
         return out
 
     while p < end:
-        size = struct.unpack_from("<Q", apk_bytes, p)[0]
-        bid = struct.unpack_from("<H", apk_bytes, p + 12)[0]
-        if bid == 0x7109871a:
-            pair, _ = lps(apk_bytes, p + 12 + 2 + 4)
-            certs = pseq(pair)[0]
-        p += 12 + 8 + size
+        ln = struct.unpack_from("<Q", apk_bytes, p)[0]
+        iid = struct.unpack_from("<I", apk_bytes, p + 8)[0]
+        if iid in (0x7109871A, 0xF05368C0):
+            v = apk_bytes[p + 12:p + 8 + ln]
+            ss, _ = lps(v, 0)
+            signer = pseq(ss)[0]
+            sd, _ = lps(signer, 0)
+            _, q = lps(sd, 0)
+            cseq, _ = lps(sd, q)
+            certs.append((iid, pseq(cseq)[0]))
+        p += 8 + ln
     return certs
 
 
@@ -162,15 +167,15 @@ function claimHeroWallpaper(url, key) {
 }
 function distinctWallpaperHero(list) {
   heroWallpaperOwners.clear();
-  const out = [];
+  const head = [], tail = [];
   for (const pair of list) {
     const item = pair && pair[0];
     if (!item) continue;
     const known = item.known || "";
-    if (known && !claimHeroWallpaper(known, item.id)) continue;
-    out.push(pair);
+    if (known && !claimHeroWallpaper(known, item.id)) tail.push(pair);
+    else head.push(pair);
   }
-  return out;
+  return head.concat(tail);
 }
 const out = distinctWallpaperHero([
   [{ id: 'A', known: 'collage.jpg' }],
@@ -179,7 +184,8 @@ const out = distinctWallpaperHero([
   [{ id: 'D', known: '' }],
   [{ id: 'E', known: 'real-3.jpg' }],
 ]);
-assert.strictEqual(out.map((p) => p[0].id).join(','), 'A,C,D');
+assert.strictEqual(out.length, 5, 'R12: ninguem e derrubado (fallback e continua)');
+assert.strictEqual(out.map((p) => p[0].id).join(','), 'A,C,D,B,E');
 assert.strictEqual(claimHeroWallpaper('late.jpg', 'D'), true);
 assert.strictEqual(claimHeroWallpaper('late.jpg', 'X'), false);
 assert.strictEqual(claimHeroWallpaper('late.jpg', 'D'), true);

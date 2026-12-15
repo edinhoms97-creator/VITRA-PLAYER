@@ -34,6 +34,7 @@ from patch_round8 import patch_index_round8  # noqa: E402
 from patch_round9 import patch_index_round9  # noqa: E402
 from patch_round10 import patch_index_round10  # noqa: E402
 from patch_round11 import patch_index_round11  # noqa: E402
+from patch_round12 import patch_index_round12  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRACTED = os.path.join(ROOT, "apk_work", "extracted", "assets")
@@ -353,6 +354,11 @@ def patch_index(text):
     #     Hero nunca reduzido a 1 item, pastas Lancamentos sempre no Hero ---
     text = patch_index_round11(text)
     report.append("rodada 11: TMDB primeiro (filmes=series) + hero resiliente + lancamentos")
+
+    # --- (3m) rodada 12: Hero 12-30 por pastas (lanc/4k/generos) com fallback
+    #     anti-1-titulo, slide 5s, cache de capas e Filmes paginado ---
+    text = patch_index_round12(text)
+    report.append("rodada 12: hero por pastas 12-30 + slide 5s + cache de capas + filmes rapido")
 
     # --- (4) verificacao de preservacao ---
     for token, desc in [

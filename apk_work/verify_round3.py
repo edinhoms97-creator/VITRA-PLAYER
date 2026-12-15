@@ -122,7 +122,7 @@ chk("dedupe por nome + mesma capa", "function dedupeHeroMovies(list)" in idx
     and "names.has(nk)" in idx and "images.has(u)" in idx and "function heroImageList(item)" in idx
     and "DEMO_MOVIE_OBJECTS.has(item)" in idx)
 chk("Hero usa lista dedupe de filmes distintos (R5: filtrada por wallpaper)",
-    "dedupeHeroMovies(sortedHomeMovies()).filter((pair) => heroHasWallpaper(pair[0]))" in idx)
+    "heroCandidates = distinctWallpaperHero(dedupeHeroMovies(sortedHomeMovies()));" in idx)
 
 print("\n=== 2) FOCO D-PAD SEGUE CONTORNO / BORDAS ===")
 chk("index: anel interno sem transform/scale (R5: box-shadow adaptativo)",
