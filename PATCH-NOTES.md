@@ -10,7 +10,8 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 
 | File | What it is |
 | --- | --- |
-| `VITRA-Player-3.0.4-corrigido-v5.apk` | **Current** release APK (v1 + v2 + v3 signature schemes), **same key as v4** |
+| `VITRA-Player-3.0.4-corrigido-v6.apk` | **Current** release APK (v1 + v2 + v3 signature schemes), **same key as v5** |
+| `VITRA-Player-3.0.4-corrigido-v5.apk` | Rodada 5 release, kept intact |
 | `VITRA-Player-3.0.4-corrigido-v4.apk` | Rodada 4 release, kept intact |
 | `VITRA-Player-3.0.4-corrigido-v3.apk` | Rodada 3 release, kept intact |
 | `VITRA-Player-3.0.4-corrigido-v2.apk` | Rodada 2 release, kept intact in the repository and in Dropbox |
@@ -24,19 +25,46 @@ Only 2 of the 307 ZIP entries are modified (`assets/index.html`,
 | `apk_work/patch_round3.py` | Rodada 3 patcher (11 critérios abaixo) |
 | `apk_work/patch_round4.py` | Rodada 4 patcher (5 pontos do usuário + logos, ver abaixo) |
 | `apk_work/patch_round5.py` | Rodada 5 patcher (5 ajustes finos, ver abaixo) |
+| `apk_work/patch_round6.py` | Rodada 6 patcher (wallpaper no banner dos detalhes) |
 | `apk_work/build_apk.py` | ZIP rebuild + v1/v2/v3 signer + self-verifier |
 | `apk_work/verify_patch.py` | Rodada 1 acceptance checker |
 | `apk_work/verify_round2.py` | Rodada 2 acceptance checker + signature comparison |
 | `apk_work/verify_round3.py` | Rodada 3 acceptance checker + signature comparison |
 | `apk_work/verify_round4.py` | Rodada 4 acceptance checker + signature comparison |
 | `apk_work/verify_round5.py` | Rodada 5 acceptance checker + signature comparison |
+| `apk_work/verify_round6.py` | Rodada 6 acceptance checker + signature comparison |
 
 ## Download (Dropbox, link direto)
 
-`https://www.dropbox.com/scl/fi/larbjz0ginu9qjc2yckj1/VITRA-Player-3.0.4-corrigido-v5.apk?rlkey=u86ffql6nfp3h4xvesclicfiv&dl=1`
+`https://www.dropbox.com/scl/fi/3f8f4rgct216vdeb9864h/VITRA-Player-3.0.4-corrigido-v6.apk?rlkey=89bocmp15ygj2jjnbigd4uwe3&dl=1`
 
-SHA-256: `cccceedb06f4af26c50f110f0590c3a0873800d16e0f7f39c57fac26d5a26ec8`
-(6,954,998 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores)
+SHA-256: `e111608bd471bf710d3616d9bdd6f571f0c35bd752c11611b27c327f726eda3f`
+(6,955,192 bytes; 307 entradas; v1 + v2 + v3; certificado idêntico aos anteriores)
+
+## Rodada 6 — wallpaper real no banner da tela de detalhes (filmes e séries)
+
+Ajuste único pedido com os prints `Screenshot_2026-12-14-23-38-39` (sem
+wallpaper) e `IMG_20261214_120910` (com wallpaper — o alvo): o painel/banner
+da tela de descrição agora carrega o **wallpaper horizontal real** do título,
+no mobile e na TV.
+
+- **Mesma resolução de wallpaper do app/hero**: a busca nos detalhes
+  (`ensureBackdrop`) passou a usar os campos alternativos do catálogo/TMDB
+  (`heroArtwork` / `heroBackdropURLs` — `backdrop_path`, `backdrop`,
+  `backdrop_url`, `wallpaper`, `wallpaper_url`, caminhos relativos do TMDB) e o
+  `get_vod_info` cobrindo `info` **e** `movie_data` (antes só 3 campos em
+  `info`); cada candidata é validada (`verifyLandscape`) antes de entrar.
+- **Render imediato**: o banner (`backdropArtwork`) já nasce com o wallpaper
+  conhecido (cache/candidatas do item) e, quando a busca termina, o wallpaper
+  carregado substitui a capa borrada (classe `landscape`).
+- **Presença do wallpaper como no alvo (img2)**: o banner sai de `opacity:.25`
+  (apagado) para `opacity:.45`, mantendo a máscara em gradiente que preserva a
+  legibilidade do texto e dos botões (`ASSISTIR`, `WATCH LIST`, `VOLTAR`).
+- Sem wallpaper em nenhuma fonte, o fallback atual (capa borrada) permanece.
+
+Validação: `verify_patch` … `verify_round6` (100% OK); `apksigtool` v2/v3
+verified; CMS PKCS#7 OK; `unzip -t` OK; JS validado com `acorn`; diff vs v5 =
+`assets/index.html` + os 3 arquivos de assinatura (o player não mudou).
 
 ## Rodada 5 — 5 ajustes finos
 

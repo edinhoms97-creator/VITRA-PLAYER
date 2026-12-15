@@ -108,8 +108,8 @@ if os.path.exists(prev):
     chk("certificados v2/v3 identicos ao build anterior",
         dict(new_certs) == dict(old_certs))
     diff = sorted(n for n in names if zp.read(n) != zf.read(n))
-    chk("diff vs build anterior = 2 assets + assinaturas (%s)" % ", ".join(diff),
-        set(diff) == set(SIGS) | {"assets/index.html", "assets/primeon-player.html"})
+    chk("diff vs build anterior limitado aos assets + assinaturas (%s)" % ", ".join(diff),
+        set(SIGS) <= set(diff) <= set(SIGS) | {"assets/index.html", "assets/primeon-player.html"})
 
 idx = zf.read("assets/index.html").decode("utf8")
 pl = zf.read("assets/primeon-player.html").decode("utf8")

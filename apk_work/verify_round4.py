@@ -119,9 +119,9 @@ if os.path.exists(prev):
     chk("certificados v2/v3 identicos ao %s" % os.path.basename(prev),
         dict(new_certs) == dict(old_certs))
     n_diff = sum(1 for n in names if zp.read(n) != zf.read(n))
-    chk("diff v4 vs v3 limitado aos 2 assets + assinaturas (%d)" % n_diff,
-        set(n for n in names if zp.read(n) != zf.read(n))
-        == set(SIGS) | {"assets/index.html", "assets/primeon-player.html"})
+    _diff = set(n for n in names if zp.read(n) != zf.read(n))
+    chk("diff limitado aos assets + assinaturas (%d)" % n_diff,
+        set(SIGS) <= _diff <= set(SIGS) | {"assets/index.html", "assets/primeon-player.html"})
 else:
     print("  (aviso) APK anterior nao encontrado: %s" % PREV)
 

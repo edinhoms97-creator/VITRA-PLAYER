@@ -27,7 +27,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from patch_round2 import patch_index_round2, patch_player_round2  # noqa: E402
 from patch_round3 import patch_index_round3, patch_player_round3
 from patch_round4 import patch_index_round4, patch_player_round4
-from patch_round5 import patch_index_round5, patch_player_round5  # noqa: E402  # noqa: E402
+from patch_round5 import patch_index_round5, patch_player_round5  # noqa: E402
+from patch_round6 import patch_index_round6  # noqa: E402  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTRACTED = os.path.join(ROOT, "apk_work", "extracted", "assets")
@@ -318,6 +319,9 @@ def patch_index(text):
     # --- (3e) rodada 5: foco adaptativo, logos (causa raiz), cliques do EPG,
     #     continuidade de reproducao, Hero so com wallpaper real ---
     text, report = patch_index_round5(text, report)
+
+    # --- (3f) rodada 6: wallpaper real no banner da tela de detalhes ---
+    text, report = patch_index_round6(text, report)
 
     # --- (4) verificacao de preservacao ---
     for token, desc in [
